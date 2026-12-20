@@ -15,6 +15,23 @@
     f.addEventListener('change', function (e) { const fl = e.target.closest('.field'); fl && fl.classList.remove('has-error'); });
 
     f.addEventListener('focusin', function () { API.prepForm('reg').catch(function () {}); }, { once: true });
+
+    /* Pas foto 3x4: dipotong 3:4 & diperkecil ke 600×800 JPEG di browser */
+    let foto = '';
+    const fIn = $('#d-foto'), prev = $('[data-foto-prev]'), st = $('[data-foto-status]'), lbl = $('[data-foto-lbl]'), fld = $('[data-foto-field]');
+    fIn.addEventListener('change', async function () {
+      const file = fIn.files && fIn.files[0]; if (!file) return;
+      st.textContent = 'Memproses foto…'; st.className = 'foto-status';
+      try {
+        const r = await A.prosesFoto(file, { w: 600, h: 800, atas: 0.3, minW: 240, minH: 320 });
+        foto = r.dataUrl;
+        prev.innerHTML = '<img src="' + r.dataUrl + '" alt="Pratinjau pas foto">'; prev.classList.add('has-img');
+        lbl.textContent = 'Ganti foto'; fld.classList.remove('has-error');
+        if (r.latar.kuning) { st.textContent = '✓ Foto siap (3×4, ' + r.kb + ' KB). Latar kuning terdeteksi.'; st.className = 'foto-status is-ok'; }
+        else { st.textContent = '⚠ Latar foto tidak terdeteksi kuning. Sebaiknya gunakan foto berlatar kuning agar KTA seragam.'; st.className = 'foto-status is-warn'; }
+      } catch (err) { foto = ''; st.textContent = err.message; st.className = 'foto-status is-err'; fIn.value = ''; }
+    });
+    f.addEventListener('reset', function () { foto = ''; });
     f.addEventListener('submit', async function (e) {
       e.preventDefault();
       const jk = f.querySelector('input[name="jenisKelamin"]:checked');
@@ -22,7 +39,7 @@
         nama: f.nama.value.trim(), nik: f.nik.value.trim(), tempatLahir: f.tempatLahir.value.trim(), tanggalLahir: f.tanggalLahir.value,
         jenisKelamin: jk ? jk.value : '', alamat: f.alamat.value.trim(), domisili: f.domisili.value.trim(), kota: f.kota.value,
         hp: f.hp.value.replace(/[\s-]/g, ''), email: f.email.value.trim(), pernyataanData: f.pernyataanData.checked, pernyataanKetentuan: f.pernyataanKetentuan.checked,
-        website: f.website.value, durasi: Date.now() - start
+        website: f.website.value, durasi: Date.now() - start, foto: foto
       };
       const bad = [];
       const mark = function (el, b) { el.closest('.field').classList.toggle('has-error', b); if (b) bad.push(el); };
@@ -34,6 +51,7 @@
       mark(f.alamat, v.alamat.length < 10);
       mark(f.domisili, v.domisili.length < 3);
       mark(f.kota, !v.kota);
+      fld.classList.toggle('has-error', !foto); if (!foto) bad.push(fIn);
       mark(f.hp, !/^(\+62|62|0)8\d{7,12}$/.test(v.hp));
       mark(f.email, !!v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email));
       mark(f.pernyataanKetentuan, !v.pernyataanData || !v.pernyataanKetentuan);

@@ -15,8 +15,8 @@
 <meta property="og:title" content="E-Card · PD AMPG Maluku Utara">
 <meta property="og:description" content="Cek status keanggotaan dan unduh kartu anggota digital AMPG Maluku Utara.">
 <meta property="og:url" content="https://pdampgmalut.vercel.app/ecard.html">
-<meta property="og:image" content="https://pdampgmalut.vercel.app/assets/img/og-ecard.jpg?v=2.2.2">
-<meta property="og:image:secure_url" content="https://pdampgmalut.vercel.app/assets/img/og-ecard.jpg?v=2.2.2">
+<meta property="og:image" content="https://pdampgmalut.vercel.app/assets/img/og-ecard.jpg?v=2.3.0">
+<meta property="og:image:secure_url" content="https://pdampgmalut.vercel.app/assets/img/og-ecard.jpg?v=2.3.0">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -24,13 +24,13 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="E-Card · PD AMPG Maluku Utara">
 <meta name="twitter:description" content="Cek status keanggotaan dan unduh kartu anggota digital AMPG Maluku Utara.">
-<meta name="twitter:image" content="https://pdampgmalut.vercel.app/assets/img/og-ecard.jpg?v=2.2.2">
+<meta name="twitter:image" content="https://pdampgmalut.vercel.app/assets/img/og-ecard.jpg?v=2.3.0">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-<link rel="stylesheet" href="css/style.css?v=2.2.2">
+<link rel="stylesheet" href="css/style.css?v=2.3.0">
 
 </head>
 <body data-page="ecard">
@@ -94,7 +94,7 @@
     <div class="ecard-stage">
       <div class="ecard-frame"><canvas id="ecard-canvas" width="1200" height="750" role="img" aria-label="Pratinjau kartu anggota"></canvas></div>
       <div class="ecard-tools" data-card-tools hidden>
-        <div class="field" style="width:100%"><label for="m-foto">Foto untuk kartu (opsional, tidak diunggah ke server)</label><input class="input" id="m-foto" type="file" accept="image/*" style="padding:8px"></div>
+        <div class="field" style="width:100%"><label for="m-foto">Ganti foto kartu (opsional — pas foto dari pendaftaran dipakai otomatis; foto pengganti tidak diunggah ke server)</label><input class="input" id="m-foto" type="file" accept="image/*" style="padding:8px"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center"><button class="btn btn-primary btn-lg" type="button" data-download><svg class="ico " aria-hidden="true"><use href="#i-download"></use></svg> Unduh Kartu</button><button class="btn btn-lg" type="button" data-share-card><svg class="ico " aria-hidden="true"><use href="#i-share"></use></svg> Bagikan</button></div>
       </div>
       <p class="muted" data-card-note style="font-size:.85rem;text-align:center">Contoh tampilan kartu. Kartu asli muncul setelah status Anda <b>Aktif</b>.</p>
@@ -115,12 +115,12 @@
   </div>
   <div class="container footer-bottom">
     <span>© <span data-year></span> PD AMPG Maluku Utara | Ifrah Hamim. Hak cipta dilindungi.</span>
-    <span>Data pribadi pendaftar dan pengirim aspirasi tidak dipublikasikan. · <a href="admin/index.html" rel="nofollow">Masuk Pengurus</a></span>
+    <span><em>Data pribadi pendaftar dan pengirim aspirasi tidak dipublikasikan.</em> · <a href="admin/index.html" rel="nofollow">Masuk Pengurus</a></span>
   </div>
 </footer>
-<script src="js/config.js?v=2.2.2"></script>
-<script src="js/api.js?v=2.2.2" defer></script>
-<script src="js/app.js?v=2.2.2" defer></script>
-<script src="js/ecard.js?v=2.2.2" defer></script>
+<script src="js/config.js?v=2.3.0"></script>
+<script src="js/api.js?v=2.3.0" defer></script>
+<script src="js/app.js?v=2.3.0" defer></script>
+<script src="js/ecard.js?v=2.3.0" defer></script>
 </body>
 </html>

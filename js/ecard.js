@@ -5,6 +5,7 @@
   const INK = '#171717', YEL = '#FFD629', DISPLAY = '"Bricolage Grotesque", "Plus Jakarta Sans", sans-serif', BODY = '"Plus Jakarta Sans", sans-serif';
   const canvas = $('#ecard-canvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/img/logo-256.jpg';
+  const pinImg = new Image(); pinImg.src = 'assets/img/ikon-lokasi.webp';
   let member = null, foto = null;
 
   function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
@@ -47,7 +48,7 @@
     ctx.font = '800 26px ' + BODY; const pill = 'KADER AMPG', pw = ctx.measureText(pill).width + 40;
     box(344, 356, pw, 48, 24, INK, 4); ctx.fillStyle = YEL; ctx.fillText(pill, 364, 389);
     ctx.fillStyle = INK; ctx.font = '700 30px ' + BODY;
-    ctx.fillStyle = '#E5484D'; ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(358, 448, 12, Math.PI, 0); ctx.lineTo(358, 468); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (pinImg.complete && pinImg.naturalWidth) ctx.drawImage(pinImg, 344, 436, 27, 39);
     ctx.fillStyle = INK; ctx.fillText(m ? m.kota : 'Kabupaten/Kota', 382, 470);
     // nomor anggota
     box(344, 510, 700, 120, 22, YEL, 6);
@@ -73,6 +74,9 @@
   }
   function showResult(d) {
     member = d;
+    // pas foto 3x4 dari pendaftaran (hanya dikirim server bila keanggotaan aktif)
+    foto = null;
+    if (d.fotoData) { const im = new Image(); im.onload = function () { if (member === d) { foto = im; draw(); } }; im.src = d.fotoData; }
     const note = { Menunggu: 'Pendaftaran Anda sedang diverifikasi pengurus. Silakan cek kembali secara berkala.', Aktif: 'Keanggotaan Anda aktif. Kartu anggota digital siap diunduh.', Ditolak: 'Pendaftaran belum dapat disetujui.', Nonaktif: 'Keanggotaan sedang tidak aktif.' }[d.status] || '';
     $('[data-cek-result]').innerHTML = '<div class="box box-lg cek-card"><div class="detail-meta">' + A.badge('anggota', d.status) + '<span class="tag">' + esc(d.kode) + '</span></div>' +
       '<h3>' + esc(d.nama) + '</h3><p class="muted">' + esc(note) + (d.alasan ? ' <b>Keterangan:</b> ' + esc(d.alasan) : '') + '</p>' + steps(d.status) +
@@ -113,7 +117,7 @@
       else A.toast('Perangkat ini belum mendukung berbagi gambar. Gunakan tombol Unduh.', 'info');
     });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('700 30px "Plus Jakarta Sans"')]); } catch (e) {} }
-    logo.onload = draw;
+    logo.onload = draw; pinImg.onload = draw;
     draw();
     const saved = A.store('ampg_reg') || {};
     const k = A.qs('kode') || saved.kode;

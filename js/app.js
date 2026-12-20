@@ -540,7 +540,157 @@
     boot().then(function (d) { applySettings(d.settings); }).catch(function () {});
   });
 
+  /* ---------- Dropdown bergaya (menggantikan daftar bawaan Windows/Android) ----------
+     <select> asli tetap ada (tersembunyi) sehingga nilai, event change, dan formulir tetap bekerja. */
+  let fsOpen = null;
+  function fsClose(w, focusBtn) {
+    if (!w) return;
+    w.classList.remove('is-open'); w._btn.setAttribute('aria-expanded', 'false');
+    w._list.removeAttribute('aria-activedescendant');
+    if (fsOpen === w) fsOpen = null;
+    if (focusBtn) w._btn.focus({ preventScroll: true });
+  }
+  function fancySelect(sel) {
+    if (!sel || sel.dataset.fs || sel.multiple || sel.size > 1) return;
+    sel.dataset.fs = '1';
+    const uid = 'fs' + Math.random().toString(36).slice(2, 8);
+    const w = document.createElement('div'); w.className = 'fs';
+    sel.parentNode.insertBefore(w, sel); w.appendChild(sel);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = sel.className.replace(/\bselect\b/, '') + ' select fs-btn';
+    btn.setAttribute('aria-haspopup', 'listbox'); btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', uid);
+    const lab = sel.getAttribute('aria-label') || (sel.id && document.querySelector('label[for="' + sel.id + '"]') ? document.querySelector('label[for="' + sel.id + '"]').textContent.trim() : '');
+    if (lab) btn.setAttribute('aria-label', lab);
+    const list = document.createElement('ul'); list.className = 'fs-list'; list.id = uid; list.setAttribute('role', 'listbox'); list.tabIndex = -1;
+    if (lab) list.setAttribute('aria-label', lab);
+    w.appendChild(btn); w.appendChild(list);
+    w._btn = btn; w._list = list; w._sel = sel;
+    sel.tabIndex = -1; sel.setAttribute('aria-hidden', 'true'); sel.classList.add('fs-native');
+    let active = -1, typed = '', typedT = 0;
+    function opts() { return Array.prototype.slice.call(sel.options); }
+    function render() {
+      list.innerHTML = opts().map(function (o, i) {
+        return '<li role="option" id="' + uid + '-' + i + '" data-i="' + i + '" aria-selected="' + (o.selected ? 'true' : 'false') + '"' + (o.disabled ? ' aria-disabled="true"' : '') + (o.value === '' ? ' class="is-ph"' : '') + '>' + esc(o.textContent) + '</li>';
+      }).join('');
+      sync();
+    }
+    function sync() {
+      const o = sel.options[sel.selectedIndex];
+      btn.textContent = o ? o.textContent : '';
+      btn.classList.toggle('is-ph', !o || o.value === '');
+      btn.disabled = sel.disabled;
+      $$('[role="option"]', list).forEach(function (li, i) { li.setAttribute('aria-selected', String(i === sel.selectedIndex)); });
+    }
+    function setActive(i, scroll) {
+      const items = $$('[role="option"]', list); if (!items.length) return;
+      i = Math.max(0, Math.min(items.length - 1, i)); active = i;
+      items.forEach(function (li, j) { li.classList.toggle('is-active', j === i); });
+      list.setAttribute('aria-activedescendant', items[i].id);
+      if (scroll !== false) items[i].scrollIntoView({ block: 'nearest' });
+    }
+    function choose(i) {
+      const o = sel.options[i]; if (!o || o.disabled) return;
+      if (sel.selectedIndex !== i) { sel.selectedIndex = i; sel.dispatchEvent(new Event('input', { bubbles: true })); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      sync(); fsClose(w, true);
+    }
+    function place() {
+      const r = btn.getBoundingClientRect(), vh = window.innerHeight, below = vh - r.bottom - 12, above = r.top - 12;
+      const up = below < 220 && above > below;
+      const maxH = Math.max(140, Math.min(320, up ? above : below));
+      list.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - 8)) + 'px';
+      list.style.minWidth = r.width + 'px';
+      list.style.maxHeight = maxH + 'px';
+      if (up) { list.style.top = ''; list.style.bottom = (vh - r.top + 6) + 'px'; } else { list.style.bottom = ''; list.style.top = (r.bottom + 6) + 'px'; }
+      w.classList.toggle('fs-up', up);
+    }
+    function open() {
+      if (btn.disabled) return;
+      if (fsOpen && fsOpen !== w) fsClose(fsOpen);
+      render();
+      w.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); fsOpen = w;
+      place();
+      setActive(Math.max(0, sel.selectedIndex)); list.focus({ preventScroll: true });
+    }
+    btn.addEventListener('click', function () { w.classList.contains('is-open') ? fsClose(w, true) : open(); });
+    btn.addEventListener('keydown', function (e) {
+      if (['ArrowDown', 'ArrowUp', 'Enter', ' '].indexOf(e.key) > -1) { e.preventDefault(); open(); }
+    });
+    list.addEventListener('click', function (e) { const li = e.target.closest('[role="option"]'); if (li) choose(Number(li.dataset.i)); });
+    list.addEventListener('mousemove', function (e) { const li = e.target.closest('[role="option"]'); if (li && Number(li.dataset.i) !== active) setActive(Number(li.dataset.i), false); });
+    list.addEventListener('keydown', function (e) {
+      const n = sel.options.length;
+      if (e.key === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(active - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); setActive(0); }
+      else if (e.key === 'End') { e.preventDefault(); setActive(n - 1); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(active); }
+      else if (e.key === 'Escape') { e.preventDefault(); fsClose(w, true); }
+      else if (e.key === 'Tab') { fsClose(w); }
+      else if (e.key.length === 1) {
+        clearTimeout(typedT); typed += e.key.toLowerCase(); typedT = setTimeout(function () { typed = ''; }, 600);
+        const i = opts().findIndex(function (o) { return o.textContent.toLowerCase().indexOf(typed) === 0; });
+        if (i > -1) setActive(i);
+      }
+    });
+    sel.addEventListener('change', sync);
+    sel.addEventListener('focus', function () { btn.focus(); });
+    new MutationObserver(function () { w.classList.contains('is-open') ? render() : sync(); }).observe(sel, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] });
+    if (sel.form) sel.form.addEventListener('reset', function () { setTimeout(sync, 0); });
+    // nilai yang diubah lewat kode (sel.value = ...) tanpa event change
+    const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+    Object.defineProperty(sel, 'value', { configurable: true, get: function () { return desc.get.call(sel); }, set: function (v) { desc.set.call(sel, v); sync(); } });
+    const descI = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'selectedIndex');
+    Object.defineProperty(sel, 'selectedIndex', { configurable: true, get: function () { return descI.get.call(sel); }, set: function (v) { descI.set.call(sel, v); sync(); } });
+    render();
+  }
+  function enhanceSelects(root) { $$('select.select:not([data-fs])', root || document).forEach(fancySelect); }
+  document.addEventListener('click', function (e) { if (fsOpen && !fsOpen.contains(e.target)) fsClose(fsOpen); });
+  window.addEventListener('resize', function () { if (fsOpen) fsClose(fsOpen); });
+  window.addEventListener('scroll', function (e) { if (fsOpen && !(e.target && e.target.nodeType === 1 && fsOpen._list.contains(e.target))) fsClose(fsOpen); }, true);
+  function startSelects() {
+    enhanceSelects(document);
+    new MutationObserver(function (ms) {
+      for (let i = 0; i < ms.length; i++) { if (ms[i].addedNodes.length) { enhanceSelects(document); break; } }
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSelects); else startSelects();
+
+  /* ---------- Foto: potong & perkecil otomatis di browser (JPEG) ---------- */
+  function muatGambar(url) { return new Promise(function (res, rej) { const im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('Foto tidak dapat dibaca. Gunakan JPG atau PNG.')); }; im.src = url; }); }
+  async function prosesFoto(file, opt) {
+    opt = opt || {};
+    if (!file) throw new Error('Pilih foto terlebih dahulu.');
+    if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name || '')) throw new Error('Format HEIC belum didukung. Ubah ke JPG (di iPhone: Pengaturan → Kamera → Format → Paling Kompatibel) lalu pilih lagi.');
+    if (!/^image\/(jpeg|png|webp)$/i.test(file.type)) throw new Error('Format foto harus JPG, PNG, atau WEBP.');
+    if (file.size > 15 * 1024 * 1024) throw new Error('Ukuran file maksimal 15 MB.');
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await muatGambar(url);
+      const W = opt.w || 600, H = opt.h || 800;
+      if (img.naturalWidth < (opt.minW || 200) || img.naturalHeight < (opt.minH || 200)) throw new Error('Resolusi foto terlalu kecil. Gunakan foto yang lebih jelas.');
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+      const r = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      const dw = img.naturalWidth * r, dh = img.naturalHeight * r;
+      const dx = (W - dw) / 2, dy = (H - dh) * (opt.atas == null ? 0.5 : opt.atas);   // atas: 0 = ambil bagian paling atas
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, dx, dy, dw, dh);
+      let q = opt.kualitas || 0.86, data = cv.toDataURL('image/jpeg', q);
+      while (data.length > 540000 && q > 0.5) { q -= 0.08; data = cv.toDataURL('image/jpeg', q); }
+      return { dataUrl: data, canvas: cv, latar: warnaLatar(ctx, W, H), kb: Math.round(data.length * 0.75 / 1024) };
+    } finally { URL.revokeObjectURL(url); }
+  }
+  /* Perkiraan warna latar dari tepi atas & samping foto */
+  function warnaLatar(ctx, W, H) {
+    const pts = [], add = function (x, y, w, h) { const d = ctx.getImageData(x, y, w, h).data; for (let i = 0; i < d.length; i += 16) pts.push([d[i], d[i + 1], d[i + 2]]); };
+    add(0, 0, W, Math.round(H * 0.06)); add(0, 0, Math.round(W * 0.07), Math.round(H * 0.5)); add(W - Math.round(W * 0.07), 0, Math.round(W * 0.07), Math.round(H * 0.5));
+    let kuning = 0; pts.forEach(function (p) { if (p[0] > 175 && p[1] > 135 && p[2] < 130 && p[0] - p[2] > 80 && p[1] - p[2] > 50) kuning++; });
+    return { kuning: kuning / pts.length > 0.55, rasio: kuning / pts.length };
+  }
+
   window.App = {
+    prosesFoto: prosesFoto,
+    fancySelect: fancySelect, enhanceSelects: enhanceSelects,
     PSTK: PSTK, KSTK: KSTK, stk: stk, agendaText: agendaText, waUrl: waUrl, copyText: copyText, siteBase: siteBase,
     PKAT: PKAT, KKAT: KKAT, BULAN: BULAN, ymdParts: ymdParts, fmtYmd: fmtYmd, todayYmd: todayYmd, badge: badge, imgUrl: imgUrl, lightbox: lightbox, applySettings: applySettings,
     $: $, $$: $$, esc: esc, icon: icon, fmt: fmt, fmtDate: fmtDate, timeAgo: timeAgo, debounce: debounce, qs: qs, store: store,

@@ -6,7 +6,7 @@
    ========================================================= */
 (function () {
   'use strict';
-  const KEY = 'ampg_demo_db_v4';
+  const KEY = 'ampg_demo_db_v5';
   const STATUSES = ['Diterima', 'Dalam Kajian', 'Ditindaklanjuti', 'Selesai'];
   const now = Date.now(), H = 3600e3, D = 24 * H;
   const iso = function (ms) { return new Date(ms).toISOString(); };
@@ -119,7 +119,7 @@
         PERAN: 'Kaderisasi, wadah aspirasi pemuda, dan penggerak aksi sosial di 10 kabupaten/kota.', PERIODE: '2026–2031',
         AUTO_TERBIT: 'false', KOMENTAR_AUTO: 'false', MAKS_KARAKTER: '500', KATA_TERLARANG: 'anjing,babi,bangsat',
         KONTAK_WA: '6281200000000', KONTAK_EMAIL: 'sekretariat@ampgmalut.id', INSTAGRAM: 'https://instagram.com/', YOUTUBE: 'https://youtube.com/', TIKTOK: 'https://tiktok.com/', X_TWITTER: 'https://x.com/', FACEBOOK: '',
-        ALAMAT: 'Sekretariat AMPG Maluku Utara, Kota Ternate', PENGUMUMAN: '', WA_GRUP_ID: '', WA_GRUP_NAMA: '', SITE_URL: ''
+        ALAMAT: 'Sekretariat AMPG Maluku Utara, Kota Ternate', PENGUMUMAN: '', WA_GRUP_ID: '', WA_GRUP_NAMA: '', SITE_URL: '', WA_GRUP_LINK: ''
       }
     };
   }
@@ -174,7 +174,7 @@
     const u = db.pengguna.find(function (x) { return 'demo.' + x.username === token && x.aktif; });
     return u ? { username: u.username, nama: u.nama, role: u.role } : null;
   }
-  const ADMIN_ONLY = ['admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
+  const ADMIN_ONLY = ['admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
   function crud(table, prefix, d, me, fields) {
     if (d.id) {
       const it = db[table].find(function (x) { return x.id === d.id; });
@@ -203,7 +203,7 @@
     ak.forEach(function (a) { wil[a.kota] = 1; per[a.kota] = (per[a.kota] || 0) + 1; }); keg.forEach(function (k) { if (WMALUT.indexOf(k.kota) > -1) wil[k.kota] = 1; });
     return { anggota: ak.length, program: progPub().length, kegiatan: keg.length, wilayah: Object.keys(wil).length, perWilayah: Object.keys(per).map(function (k) { return { nama: k, jumlah: per[k] }; }) };
   }
-  function agView(a, full) { const c = Object.assign({}, a); c.umur = umur(a.tanggalLahir); if (!full) { c.nik = a.nik.slice(0, 4) + '••••••••' + a.nik.slice(-4); delete c.alamat; } return c; }
+  function agView(a, full) { const c = Object.assign({}, a); c.adaFoto = !!a.foto; delete c.foto; c.umur = umur(a.tanggalLahir); if (!full) { c.nik = a.nik.slice(0, 4) + '••••••••' + a.nik.slice(-4); delete c.alamat; } return c; }
 
   /* ---------- router ---------- */
   function handle(req) {
@@ -300,8 +300,10 @@
           if (WMALUT.indexOf(d.kota) < 0) return fail('Pendaftar harus berdomisili di kabupaten/kota Maluku Utara.');
           if (!/^08\d{7,12}$/.test(hp)) return fail('Nomor WhatsApp tidak valid.');
           if (!d.pernyataanData || !d.pernyataanKetentuan) return fail('Centang kedua pernyataan terlebih dahulu.');
+          if (!/^data:image\/jpeg;base64,/.test(d.foto || '')) return fail('Unggah pas foto 3×4 berlatar kuning.');
+          if (String(d.foto).length > 620000) return fail('Ukuran foto terlalu besar. Pilih ulang foto.');
           if (db.anggota.some(function (x) { return x.nik === nik && x.status !== 'Ditolak'; })) return fail('NIK ini sudah terdaftar. Cek status melalui halaman E-Card dengan kode pendaftaran Anda, atau hubungi sekretariat.');
-          const ag = { id: uid('AGT'), kode: 'REG-' + kode(), noAnggota: '', tanggal: iso(Date.now()), nama: String(d.nama).trim(), nik: nik, tempatLahir: d.tempatLahir, tanggalLahir: d.tanggalLahir, jenisKelamin: d.jenisKelamin, alamat: d.alamat, domisili: d.domisili, kota: d.kota, hp: hp, email: d.email || '', status: 'Menunggu', alasan: '', diverifikasi: '', verifikator: '' };
+          const ag = { id: uid('AGT'), kode: 'REG-' + kode(), noAnggota: '', tanggal: iso(Date.now()), nama: String(d.nama).trim(), nik: nik, tempatLahir: d.tempatLahir, tanggalLahir: d.tanggalLahir, jenisKelamin: d.jenisKelamin, alamat: d.alamat, domisili: d.domisili, kota: d.kota, hp: hp, email: d.email || '', status: 'Menunggu', alasan: '', diverifikasi: '', verifikator: '', foto: d.foto };
           db.anggota.push(ag); save();
           return ok({ kode: ag.kode, nama: ag.nama, status: ag.status }, 'Pendaftaran terkirim! Simpan kode pendaftaran Anda.');
         }
@@ -309,7 +311,7 @@
           const k = String(d.kode || '').trim().toUpperCase();
           const ag = db.anggota.find(function (x) { return (x.kode === k || x.noAnggota === k) && x.tanggalLahir === d.tanggalLahir; });
           if (!ag) return fail('Data tidak ditemukan. Periksa kembali kode dan tanggal lahir.');
-          return ok({ kode: ag.kode, noAnggota: ag.status === 'Aktif' ? ag.noAnggota : '', nama: ag.nama, kota: ag.kota, jenisKelamin: ag.jenisKelamin, status: ag.status, alasan: ag.status === 'Ditolak' || ag.status === 'Nonaktif' ? ag.alasan : '', tanggal: ag.tanggal, diverifikasi: ag.diverifikasi });
+          return ok({ kode: ag.kode, noAnggota: ag.status === 'Aktif' ? ag.noAnggota : '', nama: ag.nama, kota: ag.kota, jenisKelamin: ag.jenisKelamin, status: ag.status, alasan: ag.status === 'Ditolak' || ag.status === 'Nonaktif' ? ag.alasan : '', tanggal: ag.tanggal, diverifikasi: ag.diverifikasi, fotoData: ag.status === 'Aktif' ? (ag.foto || '') : '' });
         }
         case 'auth.login': {
           const u = db.pengguna.find(function (x) { return x.username === String(d.username || '').trim().toLowerCase(); });
@@ -383,7 +385,8 @@
             if (d.q) { const q = String(d.q).toLowerCase(); r = r.filter(function (a) { return (a.nama + a.kode + a.noAnggota + a.kota).toLowerCase().indexOf(q) > -1; }); }
             const res = page(r, d, d.semua ? 5000 : 30); res.items = res.items.map(function (a) { return agView(a, !!d.semua); }); res.counts = counts; return ok(res);
           }
-          case 'admin.anggota.detail': { const a = db.anggota.find(function (x) { return x.id === d.id; }); return a ? ok(agView(a, true)) : fail('Tidak ditemukan.'); }
+          case 'admin.anggota.detail': { const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.'); const v = agView(a, true); v.fotoData = a.foto || ''; v.waGrupLink = db.pengaturan.WA_GRUP_LINK || ''; v.siteUrl = db.pengaturan.SITE_URL || ''; return ok(v); }
+          case 'admin.upload.foto': if (!/^data:image\/jpeg;base64,/.test(d.data || '')) return fail('Format foto tidak dikenali.'); return ok({ id: uid('FOTO'), url: d.data }, 'Foto terunggah (demo: disimpan di browser).');
           case 'admin.anggota.status': {
             const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.');
             if ((d.status === 'Ditolak' || d.status === 'Nonaktif') && !String(d.alasan || '').trim()) return fail('Tuliskan alasan (terlihat oleh pendaftar saat cek status).');
@@ -391,14 +394,15 @@
             if (d.status === 'Aktif' && !a.noAnggota) { db.seq = (db.seq || 0) + 1; a.noAnggota = 'AMPG-MU-' + new Date().getFullYear() + '-' + ('000' + db.seq).slice(-4); }
             if (d.status === 'Aktif' || d.status === 'Ditolak') { a.diverifikasi = iso(Date.now()); a.verifikator = me.username; }
             addAudit(me, 'STATUS_ANGGOTA', 'Anggota:' + a.kode, lama + ' → ' + d.status); save();
-            return ok(agView(a, true), d.status === 'Aktif' ? 'Anggota diaktifkan dengan nomor ' + a.noAnggota + '.' : 'Status anggota diperbarui menjadi ' + d.status + '.');
+            const av = agView(a, true); av.waGrupLink = db.pengaturan.WA_GRUP_LINK || ''; av.siteUrl = db.pengaturan.SITE_URL || '';
+            return ok(av, d.status === 'Aktif' ? 'Anggota diaktifkan dengan nomor ' + a.noAnggota + '.' : 'Status anggota diperbarui menjadi ' + d.status + '.');
           }
           case 'admin.rahasia.simpan': {
             if (d.kunci !== 'FONNTE_TOKEN') return fail('Kunci tidak diizinkan.');
             if (d.nilai === '__HAPUS__') db.fonnte = ''; else { if (String(d.nilai || '').trim().length < 8) return fail('Format token Fonnte tidak valid.'); db.fonnte = String(d.nilai).trim(); }
             save(); return ok({ kunci: 'FONNTE_TOKEN', ada: !!db.fonnte, samar: db.fonnte ? db.fonnte.slice(0, 4) + '••••••' + db.fonnte.slice(-3) : '' }, db.fonnte ? 'Token tersimpan (demo).' : 'Token dihapus.');
           }
-          case 'admin.wa.status': return ok({ tokenAda: !!db.fonnte, token: db.fonnte ? db.fonnte.slice(0, 4) + '••••••' + db.fonnte.slice(-3) : '', grupId: db.pengaturan.WA_GRUP_ID, grupNama: db.pengaturan.WA_GRUP_NAMA, siteUrl: db.pengaturan.SITE_URL });
+          case 'admin.wa.status': return ok({ tokenAda: !!db.fonnte, token: db.fonnte ? db.fonnte.slice(0, 4) + '••••••' + db.fonnte.slice(-3) : '', grupId: db.pengaturan.WA_GRUP_ID, grupNama: db.pengaturan.WA_GRUP_NAMA, siteUrl: db.pengaturan.SITE_URL, grupLink: db.pengaturan.WA_GRUP_LINK || '' });
           case 'admin.wa.grup': if (!db.fonnte) return fail('Token Fonnte belum diisi. Isi di Pengaturan → Integrasi WhatsApp.'); return ok([{ id: '120363000000000001@g.us', nama: 'Anggota AMPG Malut (contoh)' }, { id: '120363000000000002@g.us', nama: 'Pengurus Harian AMPG (contoh)' }]);
           case 'admin.kegiatan.kirimWa': {
             if (!db.pengaturan.WA_GRUP_ID) return fail('Grup WhatsApp tujuan belum dipilih. Atur di Pengaturan → Integrasi WhatsApp.');
@@ -424,7 +428,7 @@
           }
           case 'admin.audit.list': return ok(page(db.audit, d, 50));
           case 'admin.pengaturan.get': return ok(db.pengaturan);
-          case 'admin.pengaturan.simpan': Object.keys(d).forEach(function (k) { if (k in db.pengaturan) db.pengaturan[k] = String(d[k]); }); addAudit(me, 'UBAH_PENGATURAN', 'Pengaturan', Object.keys(d).join(', ')); save(); return ok(db.pengaturan, 'Pengaturan tersimpan.');
+          case 'admin.pengaturan.simpan': Object.keys(d).forEach(function (k) { if (k in db.pengaturan) db.pengaturan[k] = String(d[k]); }); if (db.pengaturan.WA_GRUP_LINK && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}\/?(\?.*)?$/.test(db.pengaturan.WA_GRUP_LINK)) db.pengaturan.WA_GRUP_LINK = ''; addAudit(me, 'UBAH_PENGATURAN', 'Pengaturan', Object.keys(d).join(', ')); save(); return ok(db.pengaturan, 'Pengaturan tersimpan.');
         }
       }
       return fail('Action tidak dikenal: ' + a);

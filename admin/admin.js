@@ -414,7 +414,7 @@
         const items = r.data.slice().sort(cfg.sort || function () { return 0; });
         c.innerHTML = '<div class="card-head"><p class="muted">' + esc(cfg.hint) + '</p><button class="btn btn-primary" type="button" data-add>' + icon('plus') + ' Tambah ' + esc(cfg.noun) + '</button></div>' +
           (items.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cfg.cols.map(function (k) { return '<th>' + esc(k.l) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
-            items.map(function (it) { return '<tr>' + cfg.cols.map(function (k) { return '<td>' + k.r(it) + '</td>'; }).join('') + '<td><div class="acts">' + (cfg.extraAct ? cfg.extraAct(it) : '') + '<button class="btn btn-sm" data-edit=""' + esc(it.id) + '" aria-label="Ubah">' + icon('edit') + '</button><button class="btn btn-sm btn-ghost" data-del="' + esc(it.id) + '" aria-label="Hapus">' + icon('trash') + '</button></div></td></tr>'; }).join('') +
+            items.map(function (it) { return '<tr>' + cfg.cols.map(function (k) { return '<td>' + k.r(it) + '</td>'; }).join('') + '<td><div class="acts">' + (cfg.extraAct ? cfg.extraAct(it) : '') + '<button class="btn btn-sm" data-edit="' + esc(it.id) + '" aria-label="Ubah">' + icon('edit') + '</button><button class="btn btn-sm btn-ghost" data-del="' + esc(it.id) + '" aria-label="Hapus">' + icon('trash') + '</button></div></td></tr>'; }).join('') +
             '</tbody></table></div>' : '<div class="card admin-empty">Belum ada data.</div>');
         $('[data-add]', c).onclick = function () { edit(null); };
         $$('[data-edit]', c).forEach(function (b) { b.onclick = function () { edit(items.find(function (x) { return x.id === b.dataset.edit; })); }; });
@@ -432,6 +432,7 @@
         $('#modal-crud-title').textContent = (it ? 'Ubah ' : 'Tambah ') + cfg.noun;
         const extra = cfg.needCats ? await cats() : null;
         $('.modal-body', m).innerHTML = '<form class="form-grid" data-crud novalidate>' + cfg.form(it || cfg.defaults, extra) + '</form>';
+        if (cfg.onForm) cfg.onForm($('[data-crud]', m), it);
         $('.modal-foot', m).innerHTML = '<button class="btn" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" data-save><span class="spinner"></span>Simpan</button>';
         $('[data-save]', m).onclick = async function () {
           const btn = this; btn.classList.add('is-loading');
@@ -549,6 +550,27 @@
     }
   });
   VIEWS.struktur = crudView({
+    onForm: function (fm) {
+      const file = $('#pf-file', fm), prev = $('[data-pf-prev]', fm), st = $('[data-pf-st]', fm), url = fm.foto, del = $('[data-pf-del]', fm), lbl = $('[data-pf-lbl]', fm);
+      const save = fm.closest('.modal').querySelector('[data-save]');
+      function show(u) { prev.innerHTML = u ? '<img src="' + esc(A.imgUrl(u)) + '" alt="">' : icon('user') + '<small>1 : 1</small>'; prev.classList.toggle('has-img', !!u); del.hidden = !u; lbl.textContent = u ? 'Ganti foto' : 'Unggah foto'; }
+      show(url.value);
+      url.addEventListener('change', function () { show(url.value.trim()); });
+      del.onclick = function () { url.value = ''; show(''); st.textContent = 'Foto akan dilepas dari data pengurus dan dipindah ke Sampah Drive saat Anda menekan Simpan.'; st.className = 'foto-status'; };
+      file.addEventListener('change', async function () {
+        const fl = file.files && file.files[0]; if (!fl) return;
+        st.textContent = 'Memperkecil foto…'; st.className = 'foto-status'; if (save) save.disabled = true;
+        try {
+          const r = await A.prosesFoto(fl, { w: 600, h: 600, atas: 0.25, minW: 200, minH: 200 });
+          prev.innerHTML = '<img src="' + r.dataUrl + '" alt="">'; prev.classList.add('has-img');
+          st.textContent = 'Mengunggah (' + r.kb + ' KB)…';
+          const res = await call('admin.upload.foto', { data: r.dataUrl, nama: fm.nama.value.trim() });
+          url.value = res.data.url; show(res.data.url);
+          st.textContent = '✓ Foto terunggah. Tekan Simpan untuk menyimpan data pengurus.'; st.className = 'foto-status is-ok';
+        } catch (err) { st.textContent = err.message; st.className = 'foto-status is-err'; show(url.value); }
+        finally { file.value = ''; if (save) save.disabled = false; }
+      });
+    },
     type: 'struktur', noun: 'pengurus', hint: 'Pimpinan Inti tampil sebagai bagan (jabatan berawalan “Ketua” menjadi puncak). Pengurus bidang dikelompokkan menurut nama bidang. Halaman ini diakses dari kartu Struktur Organisasi di beranda.',
     sort: function (a, b) { return (Number(a.urut) || 0) - (Number(b.urut) || 0); },
     defaults: { kelompok: 'Pimpinan Inti', aktif: true, urut: 1 },
@@ -565,7 +587,14 @@
         f('Kelompok', '<select class="select" name="kelompok">' + opts(['Pimpinan Inti', 'Bidang'], r.kelompok) + '</select>') +
         f('Nama bidang (wajib bila kelompok Bidang)', inp('bidang', r.bidang, 'maxlength="80" placeholder="mis. Kaderisasi & Organisasi"')) +
         f('Urutan tampil', inp('urut', r.urut, 'type="number" min="0"')) +
-        f('URL foto (https://, opsional)', inp('foto', r.foto, 'maxlength="400"'), true) +
+        '<div class="field full"><label>Foto pengurus (opsional)</label><div class="foto-up">' +
+          '<div class="foto-prev is-square" data-pf-prev>' + (r.foto ? '<img src="' + esc(A.imgUrl(r.foto)) + '" alt="">' : icon('user') + '<small>1 : 1</small>') + '</div>' +
+          '<div class="foto-info"><p>Unggah foto dari perangkat. Foto otomatis dipotong persegi dan diperkecil (600×600). Saat disimpan, foto lama otomatis dipindah ke Sampah Google Drive.</p>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn btn-sm" for="pf-file">' + icon('upload') + ' <span data-pf-lbl>' + (r.foto ? 'Ganti foto' : 'Unggah foto') + '</span></label>' +
+          '<button class="btn btn-sm btn-ghost" type="button" data-pf-del' + (r.foto ? '' : ' hidden') + '>' + icon('trash') + ' Hapus foto</button></div>' +
+          '<input class="sr-only" type="file" id="pf-file" accept="image/jpeg,image/png,image/webp">' +
+          '<small class="foto-status" data-pf-st role="status">JPG/PNG/WEBP, maks. 15 MB.</small>' +
+          '<details class="pf-url"><summary>atau tempel URL foto</summary>' + inp('foto', r.foto, 'maxlength="400" placeholder="https://…"') + '</details></div></div></div>' +
         '<div class="full">' + chk('aktif', r.aktif, 'Tampilkan di halaman Struktur') + '</div>';
     }
   });
@@ -623,7 +652,10 @@
     try { a = (await call('admin.anggota.detail', { id: id })).data; } catch (err) { body.innerHTML = A.stateBox('error', 'Gagal memuat', err.message); return; }
     const wa = String(a.hp || '').replace(/^0/, '62');
     body.innerHTML = '<div class="detail-card"><div class="detail-meta">' + A.badge('anggota', a.status) + '<span class="tag">' + esc(a.kode) + '</span>' + (a.noAnggota ? '<span class="tag" style="background:var(--yellow)">' + esc(a.noAnggota) + '</span>' : '') + '</div>' +
-      '<h3 style="font-size:1.4rem;font-weight:800">' + esc(a.nama) + '</h3>' +
+      '<div class="agt-head"><div class="agt-foto">' + (a.fotoData ? '<img src="' + a.fotoData + '" alt="Pas foto ' + esc(a.nama) + '">' : '<div class="foto-prev" style="width:100%;border:0">' + icon('user') + '<small>Tanpa foto</small></div>') + '</div>' +
+      '<div style="display:grid;gap:8px"><h3 style="font-size:1.4rem;font-weight:800">' + esc(a.nama) + '</h3>' +
+      (a.fotoData ? '<a class="btn btn-sm" download="' + esc((a.noAnggota || a.kode) + ' - ' + a.nama) + '.jpg" href="' + a.fotoData + '">' + icon('download') + ' Unduh pas foto</a>' : '') +
+      (a.status === 'Aktif' ? '<button class="btn btn-sm btn-wa" type="button" data-undang>' + icon('whatsapp') + ' Undang ke grup WhatsApp</button>' : '') + '</div></div>' +
       '<dl class="info-list"><dt>NIK</dt><dd>' + esc(a.nik) + '</dd><dt>TTL</dt><dd>' + esc(a.tempatLahir) + ', ' + esc(A.fmtYmd(a.tanggalLahir)) + ' (' + esc(a.umur) + ' th)</dd><dt>Jenis kelamin</dt><dd>' + esc(a.jenisKelamin) + '</dd>' +
       '<dt>Alamat KTP</dt><dd>' + esc(a.alamat) + '</dd><dt>Domisili</dt><dd>' + esc(a.domisili) + ', ' + esc(a.kota) + '</dd><dt>WhatsApp</dt><dd>' + esc(a.hp) + ' · <a href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">Hubungi</a></dd><dt>Email</dt><dd>' + esc(a.email || '-') + '</dd>' +
       '<dt>Mendaftar</dt><dd>' + esc(A.fmtDate(a.tanggal, true)) + '</dd>' + (a.diverifikasi ? '<dt>Diverifikasi</dt><dd>' + esc(A.fmtDate(a.diverifikasi, true)) + ' oleh ' + esc(a.verifikator) + '</dd>' : '') + (a.alasan ? '<dt>Keterangan</dt><dd>' + esc(a.alasan) + '</dd>' : '') + '</dl></div>' +
@@ -636,7 +668,11 @@
       '<div class="panel-actions"><button class="btn btn-sm btn-ghost" type="button" data-hapus style="color:#B4232A">' + icon('trash') + ' Hapus data pendaftar</button></div>';
     let pending = '';
     const save = function (stv, alasan) {
-      call('admin.anggota.status', { id: id, status: stv, alasan: alasan || '' }).then(function (r) { A.toast(r.message, 'success'); onChange && onChange(); openAgt(id, onChange); }, function (err) { A.toast(err.message, 'error'); });
+      call('admin.anggota.status', { id: id, status: stv, alasan: alasan || '' }).then(function (r) {
+        A.toast(r.message, 'success'); onChange && onChange();
+        if (stv === 'Aktif') { r.data.fotoData = a.fotoData; undangGrup(r.data, function () { openAgt(id, onChange); }); }
+        else openAgt(id, onChange);
+      }, function (err) { A.toast(err.message, 'error'); });
     };
     A.$$('[data-st]', body).forEach(function (b) {
       b.addEventListener('click', function () {
@@ -645,10 +681,78 @@
       });
     });
     $('[data-alasan-ok]', body).addEventListener('click', function () { save(pending, $('#agt-alasan').value.trim()); });
+    const und = $('[data-undang]', body); if (und) und.addEventListener('click', function () { undangGrup(a); });
     $('[data-hapus]', body).addEventListener('click', async function () {
       if (!(await confirmBox('Hapus data pendaftar?', 'Data pribadi ' + a.nama + ' akan dihapus permanen (mis. atas permintaan yang bersangkutan).', 'Hapus permanen', true))) return;
       call('admin.anggota.hapus', { id: id }).then(function (r) { A.toast(r.message, 'success'); A.Modal.close('modal-agt'); onChange && onChange(); }, function (err) { A.toast(err.message, 'error'); });
     });
+  }
+
+  /* ---------- Undang anggota baru ke grup WhatsApp PD AMPG Malut (tautan + QR) ---------- */
+  function qrCanvas(text, px) {
+    if (!window.qrcode) return null;
+    const q = window.qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), quiet = 4, size = n + quiet * 2, s = Math.max(4, Math.floor((px || 480) / size));
+    const cv = document.createElement('canvas'); cv.width = cv.height = size * s;
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.fillStyle = '#171717';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) ctx.fillRect((c + quiet) * s, (r + quiet) * s, s, s);
+    return cv;
+  }
+  function pesanUndangan(a, link, site) {
+    const base = A.siteBase(site);
+    return 'Assalamu\'alaikum / Salam sejahtera, *' + a.nama + '* 👋\n\n' +
+      'Selamat! Pendaftaran Anda sebagai anggota *Angkatan Muda Partai Golkar (AMPG) Maluku Utara* telah *diverifikasi*.\n\n' +
+      '🪪 No. Anggota: *' + (a.noAnggota || '-') + '*\n\n' +
+      'Silakan bergabung ke grup WhatsApp resmi *PD AMPG Malut* melalui tautan berikut:\n' + link + '\n\n' +
+      'Kartu anggota digital (KTA) dapat diunduh di:\n' + base + 'ecard.html\n(masukkan nomor anggota dan tanggal lahir Anda)\n\nSalam #EnergiMuda 💛';
+  }
+  async function undangGrup(a, onDone) {
+    const m = A.Modal.create('modal-undang', { title: 'Undang ke Grup WhatsApp', foot: true });
+    const body = $('.modal-body', m);
+    function render(link) {
+      if (!link) {
+        body.innerHTML = '<div class="detail-card"><p style="margin:0 0 6px"><b>' + esc(a.nama) + '</b> sudah aktif' + (a.noAnggota ? ' dengan nomor <b>' + esc(a.noAnggota) + '</b>' : '') + '. Rekomendasikan anggota baru bergabung ke grup WhatsApp PD AMPG Malut.</p>' +
+          '<p class="muted-sm">Tautan undangan grup belum diatur. Di WhatsApp: buka grup → ketuk nama grup → <b>Undang lewat tautan</b> → <b>Salin tautan</b>, lalu tempel di sini.</p>' +
+          '<form class="form-grid" data-link-form novalidate>' + f('Tautan undangan grup (https://chat.whatsapp.com/…)', inp('link', '', 'inputmode="url" placeholder="https://chat.whatsapp.com/…" autocomplete="off"'), true) +
+          '<div class="full"><button class="btn btn-primary btn-sm" type="submit"><span class="spinner"></span>Simpan tautan</button></div></form></div>';
+        $('[data-link-form]', body).addEventListener('submit', async function (e) {
+          e.preventDefault(); const v = e.target.link.value.trim(), btn = e.target.querySelector('button');
+          if (!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}\/?(\?.*)?$/.test(v)) { A.toast('Tautan harus berbentuk https://chat.whatsapp.com/…', 'error'); return; }
+          btn.classList.add('is-loading');
+          try { const r = await call('admin.pengaturan.simpan', { WA_GRUP_LINK: v }); A.toast('Tautan grup tersimpan.', 'success'); render(r.data.WA_GRUP_LINK || v); }
+          catch (err) { A.toast(err.message, 'error'); } finally { btn.classList.remove('is-loading'); }
+        });
+        return;
+      }
+      const pesan = pesanUndangan(a, link, a.siteUrl);
+      const wa = String(a.hp || '').replace(/[^\d]/g, '').replace(/^0/, '62');
+      body.innerHTML = '<p style="margin:0 0 12px"><b>' + esc(a.nama) + '</b> telah diterima' + (a.noAnggota ? ' sebagai anggota <b>' + esc(a.noAnggota) + '</b>' : '') + '. Undang ke grup WhatsApp <b>PD AMPG Malut</b>:</p>' +
+        '<div class="inv-wrap"><div class="inv-qr" data-qr aria-label="Kode QR undangan grup"></div>' +
+        '<div class="inv-acts">' +
+          (wa ? '<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/' + esc(wa) + '?text=' + encodeURIComponent(pesan) + '">' + icon('whatsapp') + ' Kirim undangan ke WhatsApp ' + esc(a.nama.split(' ')[0]) + '</a>' : '') +
+          '<button class="btn" type="button" data-salin-pesan>' + icon('copy') + ' Salin pesan undangan</button>' +
+          '<button class="btn" type="button" data-salin-link>' + icon('copy') + ' Salin tautan grup</button>' +
+          '<button class="btn" type="button" data-unduh-qr>' + icon('download') + ' Unduh kode QR</button>' +
+          '<div class="inv-link">' + esc(link) + '</div>' +
+          '<p class="muted-sm" style="margin:0">Kode QR bisa dipindai langsung saat bertemu (misalnya ketika menyerahkan KTA). Ganti tautan di <b>Pengaturan → Integrasi WhatsApp</b> bila grup berubah.</p>' +
+        '</div></div>';
+      const cv = qrCanvas(link, 480);
+      if (cv) $('[data-qr]', body).appendChild(cv); else $('[data-qr]', body).textContent = 'QR tidak tersedia';
+      $('[data-salin-pesan]', body).onclick = function () { A.copyText(pesan); };
+      $('[data-salin-link]', body).onclick = function () { A.copyText(link); };
+      $('[data-unduh-qr]', body).onclick = function () {
+        if (!cv) return;
+        const out = document.createElement('canvas'), pad = 40, W = cv.width + pad * 2, H = cv.height + pad * 2 + 90;
+        out.width = W; out.height = H; const x = out.getContext('2d');
+        x.fillStyle = '#FFD629'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; x.fillRect(pad - 10, pad - 10, cv.width + 20, cv.height + 20);
+        x.drawImage(cv, pad, pad); x.fillStyle = '#171717'; x.font = '800 30px sans-serif'; x.textAlign = 'center';
+        x.fillText('Grup WhatsApp PD AMPG Malut', W / 2, cv.height + pad + 50); x.font = '600 20px sans-serif'; x.fillText('Pindai untuk bergabung', W / 2, cv.height + pad + 80);
+        const l = document.createElement('a'); l.download = 'QR-Grup-WA-PD-AMPG-Malut.png'; l.href = out.toDataURL('image/png'); document.body.appendChild(l); l.click(); l.remove();
+      };
+    }
+    $('.modal-foot', m).innerHTML = '<button class="btn" type="button" data-close>Selesai</button>';
+    render(a.waGrupLink || '');
+    A.Modal.open(m, onDone || null);
   }
 
   /* ---------- Pengguna ---------- */
@@ -742,6 +846,8 @@
     const st = await waStatus(true);
     box.innerHTML = '<div class="card-head"><h2 style="font-size:var(--fs-lg);font-weight:800;text-transform:uppercase">' + icon('whatsapp') + ' Integrasi WhatsApp (opsional)</h2>' +
       '<span class="wa-status' + (st.tokenAda && st.grupId ? ' is-on' : '') + '"><i></i>' + (st.tokenAda && st.grupId ? 'Kirim otomatis aktif' : 'Manual (pilih grup sendiri)') + '</span></div>' +
+      '<form class="form-grid" data-walink novalidate style="margin-bottom:6px">' + f('Tautan undangan grup WhatsApp anggota (https://chat.whatsapp.com/…) — dipakai saat mengundang anggota yang baru diverifikasi', inp('link', st.grupLink || '', 'inputmode="url" placeholder="https://chat.whatsapp.com/…" autocomplete="off"'), true) +
+        '<div class="full"><button class="btn btn-sm btn-primary" type="submit"><span class="spinner"></span>Simpan tautan grup</button></div></form>' +
       '<p class="muted">Tanpa pengaturan ini, agenda tetap bisa dibagikan: tombol WhatsApp di menu Kegiatan membuka WhatsApp Anda dan Anda memilih grupnya. Supaya agenda <b>langsung masuk ke grup</b> tanpa memilih, hubungkan nomor WhatsApp yang sudah menjadi anggota grup ke layanan <b>Fonnte</b> (fonnte.com), lalu tempel token perangkatnya di sini.</p>' +
       '<form class="form-grid" data-watoken novalidate>' +
         f('Token Fonnte' + (st.tokenAda ? ' (tersimpan: ' + esc(st.token) + ')' : ''), '<input class="input" name="nilai" type="password" autocomplete="off" placeholder="' + (st.tokenAda ? 'Kosongkan bila tidak diganti' : 'Tempel token perangkat dari dashboard Fonnte') + '">', true) +
@@ -749,6 +855,13 @@
       (st.tokenAda ? '<div class="form-grid"><div class="field full"><label>Grup tujuan</label><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' +
         '<b>' + (st.grupId ? esc(st.grupNama || st.grupId) : '<span class="muted">Belum dipilih</span>') + '</b>' +
         '<button class="btn btn-sm" type="button" data-grup><span class="spinner"></span>' + icon('refresh') + ' Ambil daftar grup</button></div><div data-gruplist></div></div></div>' : '');
+    $('[data-walink]', box).addEventListener('submit', async function (e) {
+      e.preventDefault(); const v = e.target.link.value.trim(), btn = e.target.querySelector('button');
+      if (v && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{10,40}\/?(\?.*)?$/.test(v)) { A.toast('Tautan harus berbentuk https://chat.whatsapp.com/…', 'error'); return; }
+      btn.classList.add('is-loading');
+      try { await call('admin.pengaturan.simpan', { WA_GRUP_LINK: v }); A.toast(v ? 'Tautan grup tersimpan.' : 'Tautan grup dihapus.', 'success'); }
+      catch (err) { A.toast(err.message, 'error'); } finally { btn.classList.remove('is-loading'); }
+    });
     $('[data-watoken]', box).addEventListener('submit', async function (e) {
       e.preventDefault(); const fm = e.target, btn = fm.querySelector('button[type="submit"]');
       if (!fm.nilai.value.trim()) { A.toast('Tempel token Fonnte terlebih dahulu.', 'error'); return; }
