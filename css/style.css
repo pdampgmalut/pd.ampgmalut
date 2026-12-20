@@ -1208,3 +1208,41 @@ html { overflow-x: clip; }
 .foto-status.is-err { color: var(--red); }
 .field.has-error .foto-prev { border-color: var(--red); background: #FFF1F0; }
 @media (max-width: 520px) { .foto-up { gap: 12px; } .foto-prev { width: 88px; } }
+.opt-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--white); font-size: .68rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; vertical-align: middle; }
+.note-foto { display: flex; gap: 8px; align-items: flex-start; text-align: left; margin: 6px 0 0; padding: 10px 12px; border: 2px dashed var(--ink); border-radius: 12px; background: var(--yellow-3); font-size: .88rem; }
+.note-foto .ico { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+/* unggah pas foto di halaman cek status */
+.cek-foto { margin-top: 14px; padding: 14px; border: 2.5px dashed var(--ink); border-radius: 14px; background: var(--yellow-3); display: grid; gap: 10px; }
+.cek-foto.is-done { border-style: solid; background: #EEF8E8; }
+.cek-foto h4 { margin: 0; font-size: 1rem; font-weight: 800; display: flex; gap: 8px; align-items: center; }
+.cek-foto h4 .ico { width: 18px; height: 18px; }
+
+/* Kartu angka di bawah poster beranda (Kader = pengurus ∪ anggota aktif, Kegiatan, Aspirasi Masuk) */
+.hv-stats { position: absolute; z-index: 4; left: 50%; bottom: -2%; transform: translateX(-46%); width: 94%; margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.hv-stats li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; background: var(--white); border: 2.5px solid var(--ink); border-radius: 16px; box-shadow: 4px 4px 0 var(--ink); }
+.hs-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--yellow); border: 2px solid var(--ink); display: grid; place-items: center; }
+.hs-ico .ico { width: 22px; height: 22px; }
+.hs-txt { display: grid; min-width: 0; line-height: 1.1; }
+.hs-txt b { font-family: var(--font-display); font-weight: 800; font-size: clamp(1.05rem, .7rem + 1vw, 1.45rem); font-variant-numeric: tabular-nums; }
+.hs-txt small { font-size: .78rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero2-visual { margin-bottom: 26px; }
+@media (max-width: 980px) { .hero2-visual { margin-bottom: 30px; } }
+@media (max-width: 560px) {
+  .hv-stats { position: static; transform: none; width: 100%; margin-top: 10px; gap: 8px; }
+  .hero2-visual { aspect-ratio: auto; display: flex; flex-direction: column; margin-bottom: 0; }
+  .hero2-visual .hv-poster { position: relative; inset: auto; height: auto; aspect-ratio: 1; }
+  .hv-stats li { flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 9px; border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+  .hs-ico { width: 34px; height: 34px; border-radius: 10px; } .hs-ico .ico { width: 18px; height: 18px; }
+  .hs-txt small { font-size: .7rem; white-space: normal; }
+}
+.hv-art { position: absolute; inset: 0; }
+@media (max-width: 560px) {
+  .hv-art { position: relative; inset: auto; width: 100%; aspect-ratio: 1; }
+  .hv-art .hv-poster { position: absolute; inset: 0; height: 100%; }
+}
+@media (min-width: 561px) {
+  .hv-stats { left: 0; transform: none; width: 100%; gap: 8px; }
+  .hv-stats li { gap: 8px; padding: 9px 10px; }
+  .hs-ico { width: 38px; height: 38px; }
+  .hs-ico .ico { width: 20px; height: 20px; }
+}

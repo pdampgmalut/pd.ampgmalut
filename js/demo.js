@@ -6,7 +6,7 @@
    ========================================================= */
 (function () {
   'use strict';
-  const KEY = 'ampg_demo_db_v5';
+  const KEY = 'ampg_demo_db_v6';
   const STATUSES = ['Diterima', 'Dalam Kajian', 'Ditindaklanjuti', 'Selesai'];
   const now = Date.now(), H = 3600e3, D = 24 * H;
   const iso = function (ms) { return new Date(ms).toISOString(); };
@@ -96,14 +96,14 @@
     ].map(function (r, i) { return { id: 'STR-' + (i + 1), nama: r[0], jabatan: r[1], kelompok: r[2], bidang: r[3], foto: '', urut: i + 1, aktif: true }; });
 
     const anggota = [
-      { id: 'AGT-1', kode: 'REG-DEMO01', noAnggota: 'AMPG-MU-2026-0001', tanggal: iso(now - 40 * D), nama: 'Anggota Contoh', nik: '8271000000000001', tempatLahir: 'Ternate', tanggalLahir: '2001-05-17', jenisKelamin: 'Laki-laki', alamat: 'Jl. Contoh No. 1, Ternate', domisili: 'Kel. Gamalama', kota: 'Kota Ternate', hp: '081200000001', email: '', status: 'Aktif', alasan: '', diverifikasi: iso(now - 35 * D), verifikator: 'admin' },
+      { id: 'AGT-1', kode: 'REG-DEMO01', noAnggota: 'AMPG-MU-2026-0101', tanggal: iso(now - 40 * D), nama: 'Anggota Contoh', nik: '8271000000000001', tempatLahir: 'Ternate', tanggalLahir: '2001-05-17', jenisKelamin: 'Laki-laki', alamat: 'Jl. Contoh No. 1, Ternate', domisili: 'Kel. Gamalama', kota: 'Kota Ternate', hp: '081200000001', email: '', status: 'Aktif', alasan: '', diverifikasi: iso(now - 35 * D), verifikator: 'admin' },
       { id: 'AGT-2', kode: 'REG-DEMO02', noAnggota: '', tanggal: iso(now - 2 * D), nama: 'Pendaftar Contoh', nik: '8271000000000002', tempatLahir: 'Tobelo', tanggalLahir: '1999-08-20', jenisKelamin: 'Perempuan', alamat: 'Desa Contoh, Tobelo', domisili: 'Kec. Tobelo', kota: 'Halmahera Utara', hp: '081200000002', email: 'contoh@mail.id', status: 'Menunggu', alasan: '', diverifikasi: '', verifikator: '' },
-      { id: 'AGT-3', kode: 'REG-DEMO03', noAnggota: 'AMPG-MU-2026-0002', tanggal: iso(now - 30 * D), nama: 'Kader Morotai', nik: '8271000000000003', tempatLahir: 'Daruba', tanggalLahir: '2000-02-02', jenisKelamin: 'Laki-laki', alamat: 'Daruba, Morotai', domisili: 'Kec. Morotai Selatan', kota: 'Pulau Morotai', hp: '081200000003', email: '', status: 'Aktif', alasan: '', diverifikasi: iso(now - 28 * D), verifikator: 'admin' }
+      { id: 'AGT-3', kode: 'REG-DEMO03', noAnggota: 'AMPG-MU-2026-0102', tanggal: iso(now - 30 * D), nama: 'Kader Morotai', nik: '8271000000000003', tempatLahir: 'Daruba', tanggalLahir: '2000-02-02', jenisKelamin: 'Laki-laki', alamat: 'Daruba, Morotai', domisili: 'Kec. Morotai Selatan', kota: 'Pulau Morotai', hp: '081200000003', email: '', status: 'Aktif', alasan: '', diverifikasi: iso(now - 28 * D), verifikator: 'admin' }
     ];
 
     return {
       aspirasi: aspirasi, riwayat: riwayat, komentar: komentar, kategori: cats, program: program, kegiatan: kegiatan, struktur: struktur, anggota: anggota,
-      dukungan: {}, seq: 2,
+      dukungan: {}, seq: 102,
       pengguna: [
         { username: 'admin', nama: 'Admin Demo', role: 'admin', aktif: true, sandi: 'demo123', dibuat: iso(now - 30 * D), loginTerakhir: '' },
         { username: 'petugas', nama: 'Petugas Demo', role: 'petugas', aktif: true, sandi: 'demo123', dibuat: iso(now - 20 * D), loginTerakhir: '' }
@@ -119,7 +119,7 @@
         PERAN: 'Kaderisasi, wadah aspirasi pemuda, dan penggerak aksi sosial di 10 kabupaten/kota.', PERIODE: '2026–2031',
         AUTO_TERBIT: 'false', KOMENTAR_AUTO: 'false', MAKS_KARAKTER: '500', KATA_TERLARANG: 'anjing,babi,bangsat',
         KONTAK_WA: '6281200000000', KONTAK_EMAIL: 'sekretariat@ampgmalut.id', INSTAGRAM: 'https://instagram.com/', YOUTUBE: 'https://youtube.com/', TIKTOK: 'https://tiktok.com/', X_TWITTER: 'https://x.com/', FACEBOOK: '',
-        ALAMAT: 'Sekretariat AMPG Maluku Utara, Kota Ternate', PENGUMUMAN: '', WA_GRUP_ID: '', WA_GRUP_NAMA: '', SITE_URL: '', WA_GRUP_LINK: ''
+        ALAMAT: 'Sekretariat AMPG Maluku Utara, Kota Ternate', PENGUMUMAN: '', WA_GRUP_ID: '', WA_GRUP_NAMA: '', SITE_URL: '', WA_GRUP_LINK: '', KTA_CADANGAN_PENGURUS: '100'
       }
     };
   }
@@ -174,7 +174,7 @@
     const u = db.pengguna.find(function (x) { return 'demo.' + x.username === token && x.aktif; });
     return u ? { username: u.username, nama: u.nama, role: u.role } : null;
   }
-  const ADMIN_ONLY = ['admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
+  const ADMIN_ONLY = ['admin.kta.susun', 'admin.anggota.foto', 'admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
   function crud(table, prefix, d, me, fields) {
     if (d.id) {
       const it = db[table].find(function (x) { return x.id === d.id; });
@@ -201,7 +201,31 @@
     const ak = db.anggota.filter(function (a) { return a.status === 'Aktif'; }), keg = db.kegiatan.filter(function (k) { return k.aktif && k.status !== 'Dibatalkan'; });
     const wil = {}, per = {};
     ak.forEach(function (a) { wil[a.kota] = 1; per[a.kota] = (per[a.kota] || 0) + 1; }); keg.forEach(function (k) { if (WMALUT.indexOf(k.kota) > -1) wil[k.kota] = 1; });
-    return { anggota: ak.length, program: progPub().length, kegiatan: keg.length, wilayah: Object.keys(wil).length, perWilayah: Object.keys(per).map(function (k) { return { nama: k, jumlah: per[k] }; }) };
+    const norm = function (n) { let x = String(n || '').trim(); if (!x || /^\(.*\)$/.test(x)) return ''; x = x.split(',')[0].toLowerCase().replace(/^((dr|drs|dra|ir|prof|h|hj|kh)\.?\s+)+/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); return x.length >= 2 ? x : ''; };
+    const kader = {}; db.struktur.forEach(function (r) { if (r.aktif) { const k = norm(r.nama); if (k) kader[k] = 1; } }); ak.forEach(function (a) { const k = norm(a.nama); if (k) kader[k] = 1; });
+    return { kader: Object.keys(kader).length, aspirasiMasuk: db.aspirasi.filter(function (x) { return x.moderasi !== 'Ditolak'; }).length,
+      anggota: ak.length, program: progPub().length, kegiatan: keg.length, wilayah: Object.keys(wil).length, perWilayah: Object.keys(per).map(function (k) { return { nama: k, jumlah: per[k] }; }) };
+  }
+  /* Nomor KTA (demo): pengurus 0001… dulu, anggota setelah cadangan */
+  function nNama(n) { let x = String(n || '').trim(); if (!x || /^\(.*\)$/.test(x)) return ''; x = x.split(',')[0].toLowerCase().replace(/^((dr|drs|dra|ir|prof|h|hj|kh)\.?\s+)+/g, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); return x.length >= 2 ? x : ''; }
+  function kCad() { const n = Math.floor(Number(db.pengaturan.KTA_CADANGAN_PENGURUS)); return n >= 10 && n <= 2000 ? n : 100; }
+  function kFmt(q) { return 'AMPG-MU-' + new Date().getFullYear() + '-' + ('000' + q).slice(-4); }
+  function kSeq(no) { const m = String(no || '').match(/-(\d{4,})$/); return m ? Number(m[1]) : 0; }
+  function kRank(j) { const R = [/^ketua(\s|$)/i, /^wakil ketua/i, /^sekretaris/i, /^wakil sekretaris/i, /^bendahara/i, /^wakil bendahara/i]; for (let i = 0; i < R.length; i++) if (R[i].test(String(j || '').trim())) return i; return 50; }
+  function kUrutan() {
+    const ak = db.struktur.filter(function (r) { return r.aktif && nNama(r.nama); });
+    const inti = ak.filter(function (r) { return r.kelompok !== 'Bidang'; }).sort(function (a, b) { return kRank(a.jabatan) - kRank(b.jabatan) || a.urut - b.urut; });
+    const bid = ak.filter(function (r) { return r.kelompok === 'Bidang'; }), mu = {};
+    bid.forEach(function (r) { if (!(r.bidang in mu) || r.urut < mu[r.bidang]) mu[r.bidang] = r.urut; });
+    bid.sort(function (a, b) { return (mu[a.bidang] - mu[b.bidang]) || String(a.bidang).localeCompare(String(b.bidang)) || a.urut - b.urut; });
+    return inti.concat(bid);
+  }
+  function kUsed(exS, exA) { const u = {}; db.struktur.forEach(function (r) { if (r.id !== exS && r.aktif && kSeq(r.noKta)) u[kSeq(r.noKta)] = 1; }); db.anggota.forEach(function (a) { if (a.id !== exA && kSeq(a.noAnggota)) u[kSeq(a.noAnggota)] = 1; }); return u; }
+  function kPengurus(o) { if (!o.aktif) { o.noKta = ''; return; } if (o.noKta || !nNama(o.nama)) return; const u = kUsed(o.id), c = kCad(); for (let q = 1; q <= c; q++) if (!u[q]) { o.noKta = kFmt(q); return; } }
+  function kAnggota(a) {
+    const p = db.struktur.find(function (r) { return r.aktif && r.noKta && nNama(r.nama) === nNama(a.nama); });
+    if (p && !db.anggota.some(function (x) { return x.id !== a.id && kSeq(x.noAnggota) === kSeq(p.noKta); })) return p.noKta;
+    const u = kUsed('', a.id); let q = Math.max(db.seq || 0, kCad()); do { q++; } while (u[q]); db.seq = q; return kFmt(q);
   }
   function agView(a, full) { const c = Object.assign({}, a); c.adaFoto = !!a.foto; delete c.foto; c.umur = umur(a.tanggalLahir); if (!full) { c.nik = a.nik.slice(0, 4) + '••••••••' + a.nik.slice(-4); delete c.alamat; } return c; }
 
@@ -300,10 +324,10 @@
           if (WMALUT.indexOf(d.kota) < 0) return fail('Pendaftar harus berdomisili di kabupaten/kota Maluku Utara.');
           if (!/^08\d{7,12}$/.test(hp)) return fail('Nomor WhatsApp tidak valid.');
           if (!d.pernyataanData || !d.pernyataanKetentuan) return fail('Centang kedua pernyataan terlebih dahulu.');
-          if (!/^data:image\/jpeg;base64,/.test(d.foto || '')) return fail('Unggah pas foto 3×4 berlatar kuning.');
-          if (String(d.foto).length > 620000) return fail('Ukuran foto terlalu besar. Pilih ulang foto.');
+          if (d.foto && !/^data:image\/jpeg;base64,/.test(d.foto)) return fail('Format foto tidak dikenali.');
+          if (d.foto && String(d.foto).length > 620000) return fail('Ukuran foto terlalu besar. Pilih ulang foto.');
           if (db.anggota.some(function (x) { return x.nik === nik && x.status !== 'Ditolak'; })) return fail('NIK ini sudah terdaftar. Cek status melalui halaman E-Card dengan kode pendaftaran Anda, atau hubungi sekretariat.');
-          const ag = { id: uid('AGT'), kode: 'REG-' + kode(), noAnggota: '', tanggal: iso(Date.now()), nama: String(d.nama).trim(), nik: nik, tempatLahir: d.tempatLahir, tanggalLahir: d.tanggalLahir, jenisKelamin: d.jenisKelamin, alamat: d.alamat, domisili: d.domisili, kota: d.kota, hp: hp, email: d.email || '', status: 'Menunggu', alasan: '', diverifikasi: '', verifikator: '', foto: d.foto };
+          const ag = { id: uid('AGT'), kode: 'REG-' + kode(), noAnggota: '', tanggal: iso(Date.now()), nama: String(d.nama).trim(), nik: nik, tempatLahir: d.tempatLahir, tanggalLahir: d.tanggalLahir, jenisKelamin: d.jenisKelamin, alamat: d.alamat, domisili: d.domisili, kota: d.kota, hp: hp, email: d.email || '', status: 'Menunggu', alasan: '', diverifikasi: '', verifikator: '', foto: d.foto || '' };
           db.anggota.push(ag); save();
           return ok({ kode: ag.kode, nama: ag.nama, status: ag.status }, 'Pendaftaran terkirim! Simpan kode pendaftaran Anda.');
         }
@@ -311,7 +335,16 @@
           const k = String(d.kode || '').trim().toUpperCase();
           const ag = db.anggota.find(function (x) { return (x.kode === k || x.noAnggota === k) && x.tanggalLahir === d.tanggalLahir; });
           if (!ag) return fail('Data tidak ditemukan. Periksa kembali kode dan tanggal lahir.');
-          return ok({ kode: ag.kode, noAnggota: ag.status === 'Aktif' ? ag.noAnggota : '', nama: ag.nama, kota: ag.kota, jenisKelamin: ag.jenisKelamin, status: ag.status, alasan: ag.status === 'Ditolak' || ag.status === 'Nonaktif' ? ag.alasan : '', tanggal: ag.tanggal, diverifikasi: ag.diverifikasi, fotoData: ag.status === 'Aktif' ? (ag.foto || '') : '' });
+          return ok({ kode: ag.kode, noAnggota: ag.status === 'Aktif' ? ag.noAnggota : '', nama: ag.nama, kota: ag.kota, jenisKelamin: ag.jenisKelamin, status: ag.status, alasan: ag.status === 'Ditolak' || ag.status === 'Nonaktif' ? ag.alasan : '', tanggal: ag.tanggal, diverifikasi: ag.diverifikasi, adaFoto: !!ag.foto, fotoData: ag.status === 'Aktif' ? (ag.foto || '') : '' });
+        }
+        case 'anggota.foto': {
+          const k = String(d.kode || '').trim().toUpperCase();
+          const ag = db.anggota.find(function (x) { return (x.kode === k || x.noAnggota === k) && x.tanggalLahir === d.tanggalLahir; });
+          if (!ag) return fail('Data tidak ditemukan. Periksa kembali kode dan tanggal lahir.');
+          if (!/^data:image\/jpeg;base64,/.test(d.foto || '')) return fail('Format foto tidak dikenali.');
+          if (ag.status === 'Ditolak' || ag.status === 'Nonaktif') return fail('Foto tidak dapat diunggah untuk status ' + ag.status + '. Hubungi sekretariat.');
+          ag.foto = d.foto; save();
+          return ok({ adaFoto: true, fotoData: ag.status === 'Aktif' ? ag.foto : '' }, 'Pas foto tersimpan.');
         }
         case 'auth.login': {
           const u = db.pengguna.find(function (x) { return x.username === String(d.username || '').trim().toLowerCase(); });
@@ -377,7 +410,25 @@
           case 'admin.kegiatan.simpan': if (!/^\d{4}-\d\d-\d\d$/.test(d.tanggal || '') && !d.id) return fail('Tanggal kegiatan wajib diisi.'); return crud('kegiatan', 'KGT', d, me, ['judul', 'kategori', 'tanggal', 'waktu', 'lokasi', 'kota', 'ringkas', 'deskripsi', 'sampul', 'galeri', 'video', 'status', 'unggulan', 'aktif']);
           case 'admin.kegiatan.hapus': db.kegiatan = db.kegiatan.filter(function (x) { return x.id !== d.id; }); save(); return ok({}, 'Kegiatan dihapus.');
           case 'admin.struktur.list': return ok(db.struktur.slice().sort(function (x, y) { return x.urut - y.urut; }));
-          case 'admin.struktur.simpan': return crud('struktur', 'STR', d, me, ['nama', 'jabatan', 'kelompok', 'bidang', 'foto', 'urut', 'aktif']);
+          case 'admin.struktur.simpan': {
+            const res = crud('struktur', 'STR', d, me, ['nama', 'jabatan', 'kelompok', 'bidang', 'foto', 'urut', 'aktif']);
+            if (res.success) { const it = db.struktur.find(function (x) { return x.id === res.data.id; }); if (it) { it.urut = Number(it.urut) || 0; kPengurus(it); save(); res.data = Object.assign({}, it); } }
+            return res;
+          }
+          case 'admin.kta.susun': {
+            const cad = kCad(), urut = kUrutan(), nomor = {}, unik = []; let q = 0;
+            urut.forEach(function (r) { const k = nNama(r.nama); if (!(k in nomor)) { nomor[k] = ''; unik.push(k); } });
+            if (unik.length > cad) return fail('Jumlah pengurus (' + unik.length + ') melebihi cadangan nomor (' + cad + ').');
+            const kunci = {}; if (!d.ulangAnggota) db.anggota.forEach(function (a) { if (kSeq(a.noAnggota)) kunci[kSeq(a.noAnggota)] = nNama(a.nama); });
+            unik.forEach(function (k) { do { q++; } while (kunci[q] && kunci[q] !== k); nomor[k] = kFmt(q); });
+            db.struktur.forEach(function (r) { r.noKta = r.aktif && nomor[nNama(r.nama)] ? nomor[nNama(r.nama)] : ''; });
+            let ub = 0;
+            if (d.ulangAnggota) { let sq = cad; db.anggota.filter(function (a) { return a.noAnggota || a.status === 'Aktif'; }).sort(function (a, b) { return String(a.diverifikasi || a.tanggal).localeCompare(String(b.diverifikasi || b.tanggal)); })
+              .forEach(function (a) { const no = nomor[nNama(a.nama)] || kFmt(++sq); if (a.noAnggota !== no) { a.noAnggota = no; ub++; } }); db.seq = sq; }
+            addAudit(me, 'SUSUN_KTA', 'Nomor KTA', unik.length + ' pengurus'); save();
+            return ok({ pengurus: urut.map(function (r) { return { nama: r.nama, jabatan: r.jabatan, kelompok: r.kelompok, bidang: r.bidang || '', noKta: nomor[nNama(r.nama)] }; }), cadangan: cad, anggotaDiubah: ub },
+              'Nomor KTA tersusun: ' + unik.length + ' pengurus' + (d.ulangAnggota ? ', ' + ub + ' nomor anggota diperbarui' : '') + '.');
+          }
           case 'admin.struktur.hapus': db.struktur = db.struktur.filter(function (x) { return x.id !== d.id; }); save(); return ok({}, 'Pengurus dihapus.');
           case 'admin.anggota.list': {
             let r = db.anggota.slice().reverse(); const counts = { Menunggu: 0, Aktif: 0, Ditolak: 0, Nonaktif: 0 }; r.forEach(function (a) { counts[a.status]++; });
@@ -386,12 +437,13 @@
             const res = page(r, d, d.semua ? 5000 : 30); res.items = res.items.map(function (a) { return agView(a, !!d.semua); }); res.counts = counts; return ok(res);
           }
           case 'admin.anggota.detail': { const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.'); const v = agView(a, true); v.fotoData = a.foto || ''; v.waGrupLink = db.pengaturan.WA_GRUP_LINK || ''; v.siteUrl = db.pengaturan.SITE_URL || ''; return ok(v); }
+          case 'admin.anggota.foto': { const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.'); if (d.hapus) { a.foto = ''; save(); return ok({ fotoData: '' }, 'Pas foto dihapus.'); } if (!/^data:image\/jpeg;base64,/.test(d.data || '')) return fail('Format foto tidak dikenali.'); a.foto = d.data; save(); return ok({ fotoData: a.foto }, 'Pas foto tersimpan.'); }
           case 'admin.upload.foto': if (!/^data:image\/jpeg;base64,/.test(d.data || '')) return fail('Format foto tidak dikenali.'); return ok({ id: uid('FOTO'), url: d.data }, 'Foto terunggah (demo: disimpan di browser).');
           case 'admin.anggota.status': {
             const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.');
             if ((d.status === 'Ditolak' || d.status === 'Nonaktif') && !String(d.alasan || '').trim()) return fail('Tuliskan alasan (terlihat oleh pendaftar saat cek status).');
             const lama = a.status; a.status = d.status; a.alasan = d.status === 'Aktif' ? '' : (d.alasan || '');
-            if (d.status === 'Aktif' && !a.noAnggota) { db.seq = (db.seq || 0) + 1; a.noAnggota = 'AMPG-MU-' + new Date().getFullYear() + '-' + ('000' + db.seq).slice(-4); }
+            if (d.status === 'Aktif' && !a.noAnggota) a.noAnggota = kAnggota(a);
             if (d.status === 'Aktif' || d.status === 'Ditolak') { a.diverifikasi = iso(Date.now()); a.verifikator = me.username; }
             addAudit(me, 'STATUS_ANGGOTA', 'Anggota:' + a.kode, lama + ' → ' + d.status); save();
             const av = agView(a, true); av.waGrupLink = db.pengaturan.WA_GRUP_LINK || ''; av.siteUrl = db.pengaturan.SITE_URL || '';

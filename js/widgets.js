@@ -146,8 +146,8 @@
   }
   function personAvatar(r) {
     const u = A.imgUrl(r.foto);
-    if (u) return '<span class="p-avatar"><img src="' + esc(u) + '" alt="" loading="lazy"></span>';
     const ini = String(r.nama || '?').replace(/[()]/g, '').split(/\s+/).filter(Boolean).map(function (w) { return w[0]; }).join('').slice(0, 2).toUpperCase();
+    if (u) return '<span class="p-avatar" data-ini="' + esc(ini || '?') + '"><img src="' + esc(u) + '" alt="" loading="lazy"></span>';
     return '<span class="p-avatar" aria-hidden="true">' + esc(ini || '?') + '</span>';
   }
 

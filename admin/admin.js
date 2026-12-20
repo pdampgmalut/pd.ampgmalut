@@ -419,6 +419,7 @@
         $('[data-add]', c).onclick = function () { edit(null); };
         $$('[data-edit]', c).forEach(function (b) { b.onclick = function () { edit(items.find(function (x) { return x.id === b.dataset.edit; })); }; });
         if (cfg.bind) cfg.bind(c, items);
+        if (cfg.toolbar) { const head = $('.card-head', c); head && head.insertAdjacentHTML('beforeend', cfg.toolbar()); cfg.toolbarBind && cfg.toolbarBind(c, load); }
         $$('[data-del]', c).forEach(function (b) {
           b.onclick = async function () {
             const it = items.find(function (x) { return x.id === b.dataset.del; });
@@ -566,17 +567,22 @@
           st.textContent = 'Mengunggah (' + r.kb + ' KB)…';
           const res = await call('admin.upload.foto', { data: r.dataUrl, nama: fm.nama.value.trim() });
           url.value = res.data.url; show(res.data.url);
-          st.textContent = '✓ Foto terunggah. Tekan Simpan untuk menyimpan data pengurus.'; st.className = 'foto-status is-ok';
+          if (res.data.publik === false) { st.textContent = '⚠ ' + res.message; st.className = 'foto-status is-warn'; }
+          else { st.textContent = '✓ Foto terunggah. Tekan Simpan untuk menyimpan data pengurus.'; st.className = 'foto-status is-ok'; }
         } catch (err) { st.textContent = err.message; st.className = 'foto-status is-err'; show(url.value); }
         finally { file.value = ''; if (save) save.disabled = false; }
       });
     },
+    toolbar: function () { return '<button class="btn" type="button" data-kta>' + icon('id-card') + ' Susun nomor KTA</button>'; },
+    toolbarBind: function (c, reload) { $('[data-kta]', c).onclick = function () { susunKta(reload); }; },
     type: 'struktur', noun: 'pengurus', hint: 'Pimpinan Inti tampil sebagai bagan (jabatan berawalan “Ketua” menjadi puncak). Pengurus bidang dikelompokkan menurut nama bidang. Halaman ini diakses dari kartu Struktur Organisasi di beranda.',
     sort: function (a, b) { return (Number(a.urut) || 0) - (Number(b.urut) || 0); },
     defaults: { kelompok: 'Pimpinan Inti', aktif: true, urut: 1 },
     cols: [
+      { l: 'Foto', r: function (r) { const u = A.imgUrl(r.foto); return '<span class="tbl-ava">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" data-foto-fallback>' : icon('user')) + '</span>'; } },
       { l: 'Nama', r: function (r) { return '<b>' + esc(r.nama) + '</b>'; } },
       { l: 'Jabatan', r: function (r) { return esc(r.jabatan); } },
+      { l: 'No. KTA', r: function (r) { return r.noKta ? '<b class="nowrap">' + esc(r.noKta) + '</b>' : '<span class="muted-sm">' + (r.aktif ? 'belum' : '—') + '</span>'; } },
       { l: 'Kelompok', r: function (r) { return '<span class="tag">' + esc(r.kelompok) + '</span>' + (r.bidang ? '<div class="muted-sm">' + esc(r.bidang) + '</div>' : ''); } },
       { l: 'Urut', r: function (r) { return esc(r.urut); } },
       { l: 'Tampil', r: function (r) { return r.aktif ? '✅' : '—'; } }
@@ -626,7 +632,7 @@
       $('[data-list]', c).innerHTML = !r.data.items.length ? '<div class="card admin-empty">Tidak ada data di sini.</div>' :
         '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Daftar</th><th>Nama</th><th>Wilayah</th><th>Usia</th><th>Kode / No. Anggota</th><th>Status</th></tr></thead><tbody>' +
         r.data.items.map(function (a) {
-          return '<tr class="is-click" data-agt="' + esc(a.id) + '" tabindex="0"><td class="nowrap">' + esc(A.fmtDate(a.tanggal)) + '</td><td><b>' + esc(a.nama) + '</b><div class="muted-sm">' + esc(a.jenisKelamin) + ' · NIK ' + esc(a.nik) + '</div></td><td>' + esc(a.kota) + '</td><td>' + esc(a.umur) + ' th</td>' +
+          return '<tr class="is-click" data-agt="' + esc(a.id) + '" tabindex="0"><td class="nowrap">' + esc(A.fmtDate(a.tanggal)) + '</td><td><b>' + esc(a.nama) + '</b>' + (a.adaFoto ? '' : ' <span class="tag" title="Pas foto belum diunggah" style="font-size:.66rem;padding:1px 6px">tanpa foto</span>') + '<div class="muted-sm">' + esc(a.jenisKelamin) + ' · NIK ' + esc(a.nik) + '</div></td><td>' + esc(a.kota) + '</td><td>' + esc(a.umur) + ' th</td>' +
             '<td class="nowrap"><b>' + esc(a.kode) + '</b>' + (a.noAnggota ? '<div class="muted-sm">' + esc(a.noAnggota) + '</div>' : '') + '</td><td>' + A.badge('anggota', a.status) + '</td></tr>';
         }).join('') + '</tbody></table></div>' + pager(r.data);
     }
@@ -654,7 +660,12 @@
     body.innerHTML = '<div class="detail-card"><div class="detail-meta">' + A.badge('anggota', a.status) + '<span class="tag">' + esc(a.kode) + '</span>' + (a.noAnggota ? '<span class="tag" style="background:var(--yellow)">' + esc(a.noAnggota) + '</span>' : '') + '</div>' +
       '<div class="agt-head"><div class="agt-foto">' + (a.fotoData ? '<img src="' + a.fotoData + '" alt="Pas foto ' + esc(a.nama) + '">' : '<div class="foto-prev" style="width:100%;border:0">' + icon('user') + '<small>Tanpa foto</small></div>') + '</div>' +
       '<div style="display:grid;gap:8px"><h3 style="font-size:1.4rem;font-weight:800">' + esc(a.nama) + '</h3>' +
-      (a.fotoData ? '<a class="btn btn-sm" download="' + esc((a.noAnggota || a.kode) + ' - ' + a.nama) + '.jpg" href="' + a.fotoData + '">' + icon('download') + ' Unduh pas foto</a>' : '') +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap">' +
+        (a.fotoData ? '<a class="btn btn-sm" download="' + esc((a.noAnggota || a.kode) + ' - ' + a.nama) + '.jpg" href="' + a.fotoData + '">' + icon('download') + ' Unduh</a>' : '') +
+        '<label class="btn btn-sm" for="agt-foto-file">' + icon('upload') + (a.fotoData ? ' Ganti foto' : ' Unggah pas foto') + '</label>' +
+        (a.fotoData ? '<button class="btn btn-sm btn-ghost" type="button" data-agt-foto-del>' + icon('trash') + ' Hapus foto</button>' : '') +
+        '<input class="sr-only" type="file" id="agt-foto-file" accept="image/jpeg,image/png,image/webp"></div>' +
+      (a.fotoData ? '' : '<small class="foto-status is-warn">Belum ada pas foto. Pendaftar bisa mengunggah sendiri lewat Cek Status, atau unggah di sini.</small>') +
       (a.status === 'Aktif' ? '<button class="btn btn-sm btn-wa" type="button" data-undang>' + icon('whatsapp') + ' Undang ke grup WhatsApp</button>' : '') + '</div></div>' +
       '<dl class="info-list"><dt>NIK</dt><dd>' + esc(a.nik) + '</dd><dt>TTL</dt><dd>' + esc(a.tempatLahir) + ', ' + esc(A.fmtYmd(a.tanggalLahir)) + ' (' + esc(a.umur) + ' th)</dd><dt>Jenis kelamin</dt><dd>' + esc(a.jenisKelamin) + '</dd>' +
       '<dt>Alamat KTP</dt><dd>' + esc(a.alamat) + '</dd><dt>Domisili</dt><dd>' + esc(a.domisili) + ', ' + esc(a.kota) + '</dd><dt>WhatsApp</dt><dd>' + esc(a.hp) + ' · <a href="https://wa.me/' + esc(wa) + '" target="_blank" rel="noopener">Hubungi</a></dd><dt>Email</dt><dd>' + esc(a.email || '-') + '</dd>' +
@@ -682,10 +693,60 @@
     });
     $('[data-alasan-ok]', body).addEventListener('click', function () { save(pending, $('#agt-alasan').value.trim()); });
     const und = $('[data-undang]', body); if (und) und.addEventListener('click', function () { undangGrup(a); });
+    $('#agt-foto-file', body).addEventListener('change', async function () {
+      const file = this.files && this.files[0]; this.value = ''; if (!file) return;
+      try {
+        const r = await A.prosesFoto(file, { w: 600, h: 800, atas: 0.3, minW: 240, minH: 320 });
+        if (!r.latar.kuning) A.toast('Catatan: latar foto tidak terdeteksi kuning.', 'info');
+        const res = await call('admin.anggota.foto', { id: id, data: r.dataUrl }); A.toast(res.message, 'success'); onChange && onChange(); openAgt(id, onChange);
+      } catch (err) { A.toast(err.message, 'error'); }
+    });
+    const fdel = $('[data-agt-foto-del]', body);
+    if (fdel) fdel.addEventListener('click', async function () {
+      if (!(await confirmBox('Hapus pas foto?', 'Foto ' + a.nama + ' dipindah ke Sampah Google Drive.', 'Hapus foto', true))) return;
+      try { const res = await call('admin.anggota.foto', { id: id, hapus: true }); A.toast(res.message, 'success'); onChange && onChange(); openAgt(id, onChange); } catch (err) { A.toast(err.message, 'error'); }
+    });
     $('[data-hapus]', body).addEventListener('click', async function () {
       if (!(await confirmBox('Hapus data pendaftar?', 'Data pribadi ' + a.nama + ' akan dihapus permanen (mis. atas permintaan yang bersangkutan).', 'Hapus permanen', true))) return;
       call('admin.anggota.hapus', { id: id }).then(function (r) { A.toast(r.message, 'success'); A.Modal.close('modal-agt'); onChange && onChange(); }, function (err) { A.toast(err.message, 'error'); });
     });
+  }
+
+  /* ---------- Penomoran KTA: pengurus dulu, lalu anggota ---------- */
+  async function susunKta(reload) {
+    let cad = '100';
+    try { cad = (await call('admin.pengaturan.get')).data.KTA_CADANGAN_PENGURUS || '100'; } catch (e) {}
+    const m = A.Modal.create('modal-kta', { title: 'Susun Nomor KTA', foot: true });
+    $('.modal-body', m).innerHTML =
+      '<div class="detail-card"><p style="margin:0 0 8px">Aturan penomoran <b>AMPG-MU-tahun-urut</b>:</p><ol style="margin:0;padding-left:22px;display:grid;gap:4px;font-size:.92rem;list-style:decimal">' +
+        '<li><b>Pimpinan Inti</b> mendapat nomor pertama: Ketua → Wakil Ketua → Sekretaris → Wakil Sekretaris → Bendahara → Wakil Bendahara → lainnya (menurut kolom Urut).</li>' +
+        '<li>Lalu <b>pengurus Bidang</b>, per bidang menurut kolom Urut.</li>' +
+        '<li><b>Anggota</b> mendapat nomor <b>setelah</b> blok cadangan pengurus, berurutan menurut tanggal verifikasi.</li>' +
+        '<li>Pengurus yang juga terdaftar sebagai anggota (nama sama) memakai <b>satu nomor</b> yang sama.</li></ol></div>' +
+      '<form class="form-grid" data-kta-form novalidate>' +
+        f('Cadangan nomor pengurus (0001 s.d. …)', inp('cad', cad, 'type="number" min="10" max="2000" step="1"')) +
+        '<div class="field"><label>&nbsp;</label><p class="muted-sm" style="margin:0">Anggota pertama mendapat nomor <b data-kta-awal>' + (Number(cad) + 1) + '</b>.</p></div>' +
+        '<div class="full">' + chk('ulang', false, 'Susun ulang juga nomor anggota yang sudah ada') + '<p class="muted-sm" style="margin:4px 0 0">Centang bila penomoran anggota lama belum mengikuti aturan ini. Anggota yang nomornya berubah perlu mengunduh ulang KTA di halaman E-Card.</p></div>' +
+      '</form><div data-kta-hasil></div>';
+    $('.modal-foot', m).innerHTML = '<button class="btn" type="button" data-close>Tutup</button><button class="btn btn-primary" type="button" data-kta-go><span class="spinner"></span>Susun nomor</button>';
+    const fm = $('[data-kta-form]', m);
+    fm.cad.addEventListener('input', function () { $('[data-kta-awal]', m).textContent = (Math.floor(Number(fm.cad.value)) || 0) + 1; });
+    $('[data-kta-go]', m).onclick = async function () {
+      const b = this, n = Math.floor(Number(fm.cad.value));
+      if (!(n >= 10 && n <= 2000)) { A.toast('Cadangan harus 10–2000.', 'error'); return; }
+      if (fm.ulang.checked && !(await confirmBox('Susun ulang nomor anggota?', 'Nomor KTA anggota yang sudah terbit bisa berubah. Pastikan anggota diberi tahu untuk mengunduh ulang KTA.', 'Ya, susun ulang', true))) return;
+      b.classList.add('is-loading');
+      try {
+        if (String(n) !== String(cad)) { await call('admin.pengaturan.simpan', { KTA_CADANGAN_PENGURUS: String(n) }); cad = String(n); }
+        const r = await call('admin.kta.susun', { ulangAnggota: fm.ulang.checked });
+        A.toast(r.message, 'success');
+        $('[data-kta-hasil]', m).innerHTML = '<h3 style="font-size:1rem;font-weight:800;margin:14px 0 8px">Hasil penomoran pengurus</h3><div class="tbl-wrap"><table class="tbl"><thead><tr><th>No. KTA</th><th>Nama</th><th>Jabatan</th></tr></thead><tbody>' +
+          r.data.pengurus.map(function (p) { return '<tr><td class="nowrap"><b>' + esc(p.noKta) + '</b></td><td>' + esc(p.nama) + '</td><td>' + esc(p.jabatan) + (p.bidang ? '<div class="muted-sm">' + esc(p.bidang) + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+        reload && reload();
+      } catch (err) { A.toast(err.message, 'error'); }
+      finally { b.classList.remove('is-loading'); }
+    };
+    A.Modal.open(m);
   }
 
   /* ---------- Undang anggota baru ke grup WhatsApp PD AMPG Malut (tautan + QR) ---------- */

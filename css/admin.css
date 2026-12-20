@@ -186,3 +186,6 @@ body[data-page="admin"] .demo-banner { position: sticky; top: 0; z-index: 80; }
 .inv-acts { display: grid; gap: 8px; }
 .inv-link { word-break: break-all; font-weight: 700; font-size: .85rem; background: var(--yellow-3); border: 2px solid var(--ink); border-radius: 10px; padding: 8px 10px; }
 @media (max-width: 560px) { .inv-wrap { grid-template-columns: 1fr; } .inv-qr { width: 180px; justify-self: center; } }
+.tbl-ava { width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--ink); background: var(--yellow-2); display: grid; place-items: center; overflow: hidden; }
+.tbl-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tbl-ava .ico { width: 18px; height: 18px; opacity: .6; }

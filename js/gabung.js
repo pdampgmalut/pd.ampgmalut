@@ -51,7 +51,6 @@
       mark(f.alamat, v.alamat.length < 10);
       mark(f.domisili, v.domisili.length < 3);
       mark(f.kota, !v.kota);
-      fld.classList.toggle('has-error', !foto); if (!foto) bad.push(fIn);
       mark(f.hp, !/^(\+62|62|0)8\d{7,12}$/.test(v.hp));
       mark(f.email, !!v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email));
       mark(f.pernyataanKetentuan, !v.pernyataanData || !v.pernyataanKetentuan);
@@ -67,6 +66,7 @@
           '<h2 style="font-size:var(--fs-2xl);font-weight:800;text-transform:uppercase">Pendaftaran terkirim!</h2>' +
           '<p class="muted">Terima kasih, ' + esc(r.data.nama.split(' ')[0]) + '. Data Anda sedang menunggu verifikasi pengurus. Simpan kode pendaftaran berikut untuk mengecek status.</p>' +
           '<div class="code-box">' + esc(r.data.kode) + '</div>' + A.badge('anggota', 'Menunggu') +
+          (v.foto ? '' : '<p class="note-foto">' + icon('image') + ' <span>Pas foto 3×4 belum diunggah. Unggah kapan saja lewat <b>Cek Status</b> (kode pendaftaran + tanggal lahir) agar KTA Anda lengkap.</span></p>') +
           '<ol class="alur" style="width:100%;margin-top:10px"><li><span class="al-ico">' + icon('check') + '</span>Isi Formulir</li><li><span class="al-ico">' + icon('check') + '</span>Terkirim</li><li><span class="al-ico" style="background:#fff">' + icon('search') + '</span>Verifikasi</li><li><span class="al-ico" style="background:#fff">' + icon('id-card') + '</span>Kartu Aktif</li></ol>' +
           '<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px"><button class="btn" type="button" data-copy>' + icon('copy') + ' Salin kode</button>' +
           '<a class="btn btn-primary" href="ecard.html?kode=' + encodeURIComponent(r.data.kode) + '">' + icon('check-circle') + ' Cek Status</a></div>';

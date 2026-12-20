@@ -688,6 +688,17 @@
     return { kuning: kuning / pts.length > 0.55, rasio: kuning / pts.length };
   }
 
+  /* Foto dari Google Drive: bila tautan lh3 gagal dimuat, coba tautan thumbnail Drive; bila tetap gagal tampilkan inisial */
+  document.addEventListener('error', function (e) {
+    const t = e.target; if (!t || t.tagName !== 'IMG') return;
+    const src = t.getAttribute('src') || '';
+    const m = src.match(/lh3\.googleusercontent\.com\/d\/([\w-]{20,})/);
+    if (m && !t.dataset.fb) { t.dataset.fb = '1'; t.src = 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w800'; return; }
+    const av = t.closest('.p-avatar');
+    if (av) { av.textContent = av.dataset.ini || '?'; return; }
+    const tb = t.closest('.tbl-ava'); if (tb) { tb.innerHTML = icon('alert'); tb.title = 'Foto tidak dapat dimuat — periksa berbagi file di Google Drive'; }
+  }, true);
+
   window.App = {
     prosesFoto: prosesFoto,
     fancySelect: fancySelect, enhanceSelects: enhanceSelects,

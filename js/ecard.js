@@ -6,7 +6,7 @@
   const canvas = $('#ecard-canvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/img/logo-256.jpg';
   const pinImg = new Image(); pinImg.src = 'assets/img/ikon-lokasi.webp';
-  let member = null, foto = null;
+  let member = null, foto = null, lastCek = null;
 
   function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
   function box(x, y, w, h, r, fill, lw, sh) {
@@ -72,6 +72,43 @@
       return '<li class="step ' + cls + '"><span class="node">' + icon(i < idx ? 'check' : x[1]) + '</span><span>' + x[0] + '</span></li>';
     }).join('') + '</ol>';
   }
+  /* Unggah pas foto 3×4 belakangan (bila belum diunggah saat mendaftar) */
+  function fotoBox(d) {
+    return '<div class="cek-foto' + (d.adaFoto ? ' is-done' : '') + '" data-cek-foto>' +
+      '<h4>' + icon(d.adaFoto ? 'check-circle' : 'image') + (d.adaFoto ? ' Pas foto sudah diunggah' : ' Pas foto 3×4 belum diunggah') + '</h4>' +
+      '<p class="muted" style="margin:0;font-size:.88rem">' + (d.adaFoto ? 'Foto dipakai untuk KTA Anda. Ingin mengganti? Pilih foto baru.' : 'Unggah pas foto setengah badan, wajah menghadap depan, <b>berlatar kuning</b>. Foto otomatis dipotong 3×4 dan diperkecil.') + '</p>' +
+      '<div class="foto-up"><div class="foto-prev' + (d.fotoData || d.fotoBaru ? ' has-img' : '') + '" data-cf-prev aria-hidden="true">' + (d.fotoData || d.fotoBaru ? '<img src="' + (d.fotoData || d.fotoBaru) + '" alt="">' : icon('user') + '<small>3 × 4</small>') + '</div>' +
+      '<div class="foto-info"><label class="btn btn-sm" for="cf-file">' + icon('upload') + (d.adaFoto ? ' Ganti pas foto' : ' Unggah pas foto') + '</label>' +
+      '<input class="sr-only" type="file" id="cf-file" accept="image/jpeg,image/png,image/webp">' +
+      '<button class="btn btn-sm btn-primary" type="button" data-cf-kirim hidden><span class="spinner"></span>' + icon('send') + ' Simpan foto</button>' +
+      '<small class="foto-status" data-cf-st role="status">JPG/PNG/WEBP, maks. 15 MB.</small></div></div></div>';
+  }
+  function bindFotoBox(d) {
+    const box = $('[data-cek-foto]'); if (!box || !lastCek) return;
+    const inp = $('#cf-file', box), prev = $('[data-cf-prev]', box), st = $('[data-cf-st]', box), kirim = $('[data-cf-kirim]', box);
+    let data = '';
+    inp.addEventListener('change', async function () {
+      const file = inp.files && inp.files[0]; if (!file) return;
+      st.textContent = 'Memproses foto…'; st.className = 'foto-status';
+      try {
+        const r = await A.prosesFoto(file, { w: 600, h: 800, atas: 0.3, minW: 240, minH: 320 });
+        data = r.dataUrl; prev.innerHTML = '<img src="' + data + '" alt="Pratinjau pas foto">'; prev.classList.add('has-img'); kirim.hidden = false;
+        st.textContent = r.latar.kuning ? '✓ Siap disimpan (3×4, ' + r.kb + ' KB). Latar kuning terdeteksi.' : '⚠ Latar tidak terdeteksi kuning. Sebaiknya gunakan foto berlatar kuning agar KTA seragam.';
+        st.className = 'foto-status ' + (r.latar.kuning ? 'is-ok' : 'is-warn');
+      } catch (err) { data = ''; kirim.hidden = true; st.textContent = err.message; st.className = 'foto-status is-err'; }
+      finally { inp.value = ''; }
+    });
+    kirim.addEventListener('click', async function () {
+      if (!data) return; kirim.classList.add('is-loading');
+      try {
+        const r = await API.call('anggota.foto', { kode: lastCek.kode, tanggalLahir: lastCek.tanggalLahir, foto: data });
+        A.toast(r.message, 'success');
+        d.adaFoto = true; d.fotoBaru = data; if (r.data.fotoData) d.fotoData = r.data.fotoData;
+        showResult(d);
+      } catch (err) { A.toast(err.message, 'error'); }
+      finally { kirim.classList.remove('is-loading'); }
+    });
+  }
   function showResult(d) {
     member = d;
     // pas foto 3x4 dari pendaftaran (hanya dikirim server bila keanggotaan aktif)
@@ -81,7 +118,9 @@
     $('[data-cek-result]').innerHTML = '<div class="box box-lg cek-card"><div class="detail-meta">' + A.badge('anggota', d.status) + '<span class="tag">' + esc(d.kode) + '</span></div>' +
       '<h3>' + esc(d.nama) + '</h3><p class="muted">' + esc(note) + (d.alasan ? ' <b>Keterangan:</b> ' + esc(d.alasan) : '') + '</p>' + steps(d.status) +
       '<dl class="info-list" style="display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:.92rem"><dt><b>Wilayah</b></dt><dd style="margin:0">' + esc(d.kota) + '</dd><dt><b>Tanggal daftar</b></dt><dd style="margin:0">' + esc(A.fmtDate(d.tanggal)) + '</dd>' +
-      (d.noAnggota ? '<dt><b>No. anggota</b></dt><dd style="margin:0"><b>' + esc(d.noAnggota) + '</b></dd>' : '') + '</dl></div>';
+      (d.noAnggota ? '<dt><b>No. anggota</b></dt><dd style="margin:0"><b>' + esc(d.noAnggota) + '</b></dd>' : '') + '</dl>' +
+      (d.status === 'Menunggu' || d.status === 'Aktif' ? fotoBox(d) : '') + '</div>';
+    bindFotoBox(d);
     const aktif = d.status === 'Aktif';
     $('[data-card-tools]').hidden = !aktif;
     $('[data-card-note]').hidden = aktif;
@@ -95,7 +134,7 @@
       const kode = f.kode.value.trim().toUpperCase(), tgl = f.tanggalLahir.value;
       if (kode.length < 6 || !tgl) { A.toast('Isi kode dan tanggal lahir.', 'error'); return; }
       const btn = f.querySelector('button[type="submit"]'); btn.classList.add('is-loading');
-      try { const r = await API.call('anggota.cek', { kode: kode, tanggalLahir: tgl }); showResult(r.data); A.store('ampg_reg', { kode: kode, tanggalLahir: tgl }); }
+      try { const r = await API.call('anggota.cek', { kode: kode, tanggalLahir: tgl }); lastCek = { kode: kode, tanggalLahir: tgl }; showResult(r.data); A.store('ampg_reg', { kode: kode, tanggalLahir: tgl }); }
       catch (err) { A.toast(err.message, 'error'); }
       finally { btn.classList.remove('is-loading'); }
     });
