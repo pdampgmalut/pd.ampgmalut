@@ -137,8 +137,13 @@ a.kpi:hover { transform: translate(-2px,-2px); box-shadow: var(--sh-lg); }
 body[data-page="admin"] .demo-banner { position: sticky; top: 0; z-index: 80; }
 .side { top: var(--demo-h, 0px); height: calc(100vh - var(--demo-h, 0px)); height: calc(100dvh - var(--demo-h, 0px)); align-self: start; }
 .topbar { top: var(--demo-h, 0px); }
-@media (max-width: 960px) { .side { top: 0; bottom: 0; height: auto; } }
-[data-content] > .card + .card, [data-content] > .card + div, [data-content] > div + .card, [data-content] > section + section,
+@media (max-width: 960px) {
+  /* align-self:start membuat drawer menyusut setinggi isi → tidak bisa digulir; paksa setinggi layar */
+  .side { top: 0; bottom: 0; height: 100%; max-height: 100dvh; align-self: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
+.content { grid-template-columns: minmax(0, 1fr); }
+.kpis { grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); }
+@media (max-width: 520px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
 [data-out] > * + * { margin-top: var(--gap); }
 .lap-head { margin-bottom: 0; }
 .lap-kpis, .lap-grid { margin-bottom: 0; }
@@ -148,3 +153,13 @@ body[data-page="admin"] .demo-banner { position: sticky; top: 0; z-index: 80; }
 .pw-toggle:hover { background: var(--yellow-3); }
 .pw-toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: 1px; }
 .pw-toggle .ico { width: 20px; height: 20px; }
+/* kartu pengguna di bawah sidebar */
+.side-user { gap: 12px; padding: 14px; }
+.su-id { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.su-ava { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--yellow); border: var(--border); display: grid; place-items: center; font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; }
+.su-txt { min-width: 0; display: grid; gap: 3px; }
+.su-txt b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.su-txt small { justify-self: start; padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 999px; background: var(--white); font-size: .66rem; letter-spacing: .06em; }
+.su-act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.su-act .btn { width: 100%; justify-content: center; padding-inline: 8px; }
+@media (max-width: 960px) { body[data-page="admin"] .demo-banner { position: static; } .side { z-index: 90; } .side-backdrop { z-index: 85; } }

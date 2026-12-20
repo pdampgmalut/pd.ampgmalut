@@ -68,7 +68,7 @@
     if (p.get('sort') === 'terbaru') state.sort = 'terbaru';
     ['q', 'kota', 'kategori', 'status'].forEach(function (k) { state[k] = p.get(k) || ''; });
 
-    A.fillSelect($('#filter-kota'), A.WILAYAH, '📍 Semua kota');
+    A.fillSelect($('#filter-kota'), A.WILAYAH, 'Semua kota');
     const q = $('#q'); q.value = state.q; $('.search').classList.toggle('has-value', !!state.q);
     setPressed('[data-sort]', 'sort', state.sort);
     setPressed('[data-status]', 'status', state.status);

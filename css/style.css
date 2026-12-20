@@ -1153,3 +1153,7 @@ html { overflow-x: clip; }
 }
 .board-hero .board-title h1 { margin-top: 0 !important; }
 @media (max-width: 760px) { .board-title .board-title-mega { width: 66px; margin: -2px -6px 2px 6px; } }
+/* ikon lokasi di filter kota */
+.sel-ico { position: relative; display: inline-flex; }
+.sel-ico > img { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); width: auto; height: 20px; pointer-events: none; z-index: 1; }
+.sel-ico > .select { padding-left: 38px; }

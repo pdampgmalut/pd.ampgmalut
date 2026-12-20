@@ -89,6 +89,7 @@
     show('app');
     $('[data-me-nama]').textContent = S.me.nama;
     $('[data-me-role]').textContent = S.me.role === 'admin' ? 'Administrator' : 'Petugas Aspirasi';
+    const ava = $('[data-me-ava]'); if (ava) ava.textContent = String(S.me.nama || S.me.username || 'A').trim().charAt(0).toUpperCase() || 'A';
     renderNav();
     if (!location.hash) location.hash = '#/dashboard'; else route();
     refreshCounts();
