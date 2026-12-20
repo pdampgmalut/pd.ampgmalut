@@ -174,7 +174,7 @@
     const u = db.pengguna.find(function (x) { return 'demo.' + x.username === token && x.aktif; });
     return u ? { username: u.username, nama: u.nama, role: u.role } : null;
   }
-  const ADMIN_ONLY = ['admin.kta.susun', 'admin.anggota.foto', 'admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
+  const ADMIN_ONLY = ['admin.foto.bersihkan', 'admin.kta.susun', 'admin.anggota.foto', 'admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
   function crud(table, prefix, d, me, fields) {
     if (d.id) {
       const it = db[table].find(function (x) { return x.id === d.id; });
@@ -221,7 +221,7 @@
     return inti.concat(bid);
   }
   function kUsed(exS, exA) { const u = {}; db.struktur.forEach(function (r) { if (r.id !== exS && r.aktif && kSeq(r.noKta)) u[kSeq(r.noKta)] = 1; }); db.anggota.forEach(function (a) { if (a.id !== exA && kSeq(a.noAnggota)) u[kSeq(a.noAnggota)] = 1; }); return u; }
-  function kPengurus(o) { if (!o.aktif) { o.noKta = ''; return; } if (o.noKta || !nNama(o.nama)) return; const u = kUsed(o.id), c = kCad(); for (let q = 1; q <= c; q++) if (!u[q]) { o.noKta = kFmt(q); return; } }
+  function kPengurus(o) { if (!o.aktif) { o.noKta = ''; return; } if (o.noKta || !nNama(o.nama)) return; const sm = db.struktur.find(function (r) { return r.id !== o.id && r.aktif && r.noKta && nNama(r.nama) === nNama(o.nama); }); if (sm) { o.noKta = sm.noKta; return; } const u = kUsed(o.id), c = kCad(); for (let q = 1; q <= c; q++) if (!u[q]) { o.noKta = kFmt(q); return; } }
   function kAnggota(a) {
     const p = db.struktur.find(function (r) { return r.aktif && r.noKta && nNama(r.nama) === nNama(a.nama); });
     if (p && !db.anggota.some(function (x) { return x.id !== a.id && kSeq(x.noAnggota) === kSeq(p.noKta); })) return p.noKta;
@@ -438,7 +438,13 @@
           }
           case 'admin.anggota.detail': { const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.'); const v = agView(a, true); v.fotoData = a.foto || ''; v.waGrupLink = db.pengaturan.WA_GRUP_LINK || ''; v.siteUrl = db.pengaturan.SITE_URL || ''; return ok(v); }
           case 'admin.anggota.foto': { const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.'); if (d.hapus) { a.foto = ''; save(); return ok({ fotoData: '' }, 'Pas foto dihapus.'); } if (!/^data:image\/jpeg;base64,/.test(d.data || '')) return fail('Format foto tidak dikenali.'); a.foto = d.data; save(); return ok({ fotoData: a.foto }, 'Pas foto tersimpan.'); }
-          case 'admin.upload.foto': if (!/^data:image\/jpeg;base64,/.test(d.data || '')) return fail('Format foto tidak dikenali.'); return ok({ id: uid('FOTO'), url: d.data }, 'Foto terunggah (demo: disimpan di browser).');
+          case 'admin.upload.foto': {
+            if (!/^data:image\/jpeg;base64,/.test(d.data || '')) return fail('Format foto tidak dikenali.');
+            const sr = d.strukturId && db.struktur.find(function (x) { return x.id === d.strukturId; });
+            if (sr) { sr.foto = d.data; save(); }
+            return ok({ id: uid('FOTO'), url: d.data, publik: true, tersimpan: !!sr }, 'Foto terunggah (demo: disimpan di browser).');
+          }
+          case 'admin.foto.bersihkan': return ok({ jumlah: 0 }, 'Tidak ada foto tak terpakai (demo).');
           case 'admin.anggota.status': {
             const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Tidak ditemukan.');
             if ((d.status === 'Ditolak' || d.status === 'Nonaktif') && !String(d.alasan || '').trim()) return fail('Tuliskan alasan (terlihat oleh pendaftar saat cek status).');

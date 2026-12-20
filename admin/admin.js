@@ -433,7 +433,7 @@
         $('#modal-crud-title').textContent = (it ? 'Ubah ' : 'Tambah ') + cfg.noun;
         const extra = cfg.needCats ? await cats() : null;
         $('.modal-body', m).innerHTML = '<form class="form-grid" data-crud novalidate>' + cfg.form(it || cfg.defaults, extra) + '</form>';
-        if (cfg.onForm) cfg.onForm($('[data-crud]', m), it);
+        if (cfg.onForm) cfg.onForm($('[data-crud]', m), it, load);
         $('.modal-foot', m).innerHTML = '<button class="btn" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" data-save><span class="spinner"></span>Simpan</button>';
         $('[data-save]', m).onclick = async function () {
           const btn = this; btn.classList.add('is-loading');
@@ -551,7 +551,7 @@
     }
   });
   VIEWS.struktur = crudView({
-    onForm: function (fm) {
+    onForm: function (fm, it, reload) {
       const file = $('#pf-file', fm), prev = $('[data-pf-prev]', fm), st = $('[data-pf-st]', fm), url = fm.foto, del = $('[data-pf-del]', fm), lbl = $('[data-pf-lbl]', fm);
       const save = fm.closest('.modal').querySelector('[data-save]');
       function show(u) { prev.innerHTML = u ? '<img src="' + esc(A.imgUrl(u)) + '" alt="">' : icon('user') + '<small>1 : 1</small>'; prev.classList.toggle('has-img', !!u); del.hidden = !u; lbl.textContent = u ? 'Ganti foto' : 'Unggah foto'; }
@@ -565,16 +565,35 @@
           const r = await A.prosesFoto(fl, { w: 600, h: 600, atas: 0.25, minW: 200, minH: 200 });
           prev.innerHTML = '<img src="' + r.dataUrl + '" alt="">'; prev.classList.add('has-img');
           st.textContent = 'Mengunggah (' + r.kb + ' KB)…';
-          const res = await call('admin.upload.foto', { data: r.dataUrl, nama: fm.nama.value.trim() });
+          const res = await call('admin.upload.foto', { data: r.dataUrl, nama: fm.nama.value.trim(), strukturId: it && it.id ? it.id : '' });
           url.value = res.data.url; show(res.data.url);
+          if (res.data.tersimpan && reload) reload();
           if (res.data.publik === false) { st.textContent = '⚠ ' + res.message; st.className = 'foto-status is-warn'; }
-          else { st.textContent = '✓ Foto terunggah. Tekan Simpan untuk menyimpan data pengurus.'; st.className = 'foto-status is-ok'; }
+          else if (res.data.tersimpan) { st.textContent = '✓ Foto tersimpan ke data pengurus. Foto lama dipindah ke Sampah Drive.'; st.className = 'foto-status is-ok'; }
+          else { st.textContent = '✓ Foto terunggah. Tekan Simpan untuk menyimpan data pengurus baru ini.'; st.className = 'foto-status is-ok'; }
         } catch (err) { st.textContent = err.message; st.className = 'foto-status is-err'; show(url.value); }
         finally { file.value = ''; if (save) save.disabled = false; }
       });
     },
-    toolbar: function () { return '<button class="btn" type="button" data-kta>' + icon('id-card') + ' Susun nomor KTA</button>'; },
-    toolbarBind: function (c, reload) { $('[data-kta]', c).onclick = function () { susunKta(reload); }; },
+    toolbar: function () { return '<div class="panel-actions"><button class="btn" type="button" data-bersih-foto title="Pindahkan foto di Drive yang tidak dipakai pengurus mana pun ke Sampah">' + icon('trash') + ' Bersihkan foto tak terpakai</button><button class="btn" type="button" data-kta>' + icon('id-card') + ' Susun nomor KTA</button></div>'; },
+    toolbarBind: function (c, reload) {
+      $('[data-kta]', c).onclick = function () { susunKta(reload); };
+      $('[data-bersih-foto]', c).onclick = async function () {
+        if (!(await confirmBox('Bersihkan foto tak terpakai?', 'Foto di folder Foto Pengurus yang tidak dipakai pengurus mana pun (dan diunggah lebih dari 5 menit lalu) dipindah ke Sampah Google Drive. Masih bisa dipulihkan 30 hari.', 'Bersihkan'))) return;
+        try { const r = await call('admin.foto.bersihkan'); A.toast(r.message, 'success'); } catch (err) { A.toast(err.message, 'error'); }
+      };
+    },
+    bind: function (c, items) {
+      // tandai nama pengurus ganda (mis. sisa bug edit lama) agar mudah dirapikan
+      const norm = function (n) { return String(n || '').split(',')[0].toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
+      const hit = {}; items.forEach(function (it) { const k = norm(it.nama); if (k && !/^\(/.test(it.nama)) hit[k] = (hit[k] || 0) + 1; });
+      const dup = items.filter(function (it) { return hit[norm(it.nama)] > 1; });
+      dup.forEach(function (it) {
+        const b = c.querySelector('[data-edit="' + CSS.escape(it.id) + '"]'); const td = b && b.closest('tr').children[1];
+        if (td) td.insertAdjacentHTML('beforeend', ' <span class="tag" style="background:#FFD3C7;font-size:.66rem;padding:1px 6px" title="Nama ini muncul lebih dari sekali — hapus baris yang tidak dipakai">ganda</span>');
+      });
+      if (dup.length) $('.card-head', c).insertAdjacentHTML('afterend', '<div class="card" style="background:#FFF1F0;padding:12px 14px;margin-bottom:var(--gap)">' + icon('alert') + ' <b>' + dup.length + ' baris pengurus bernama ganda.</b> Biasanya sisa bug edit lama yang membuat baris baru. Hapus baris yang tidak dipakai (🗑), lalu klik <b>Bersihkan foto tak terpakai</b>.</div>');
+    },
     type: 'struktur', noun: 'pengurus', hint: 'Pimpinan Inti tampil sebagai bagan (jabatan berawalan “Ketua” menjadi puncak). Pengurus bidang dikelompokkan menurut nama bidang. Halaman ini diakses dari kartu Struktur Organisasi di beranda.',
     sort: function (a, b) { return (Number(a.urut) || 0) - (Number(b.urut) || 0); },
     defaults: { kelompok: 'Pimpinan Inti', aktif: true, urut: 1 },
