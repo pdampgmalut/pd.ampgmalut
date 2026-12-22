@@ -221,7 +221,7 @@
     const cad = kCad(), urut = kUrutan(), nomor = {}, unik = []; let q = 0;
     urut.forEach(function (r) { const k = nNama(r.nama); if (!(k in nomor)) { nomor[k] = ''; unik.push(k); } });
     if (unik.length > cad) throw new Error('Jumlah pengurus (' + unik.length + ') melebihi cadangan nomor (' + cad + ').');
-    const kunci = {}; if (!ulang) db.anggota.forEach(function (a) { const s2 = kSeq(a.noAnggota); if (s2 && s2 <= cad) kunci[s2] = nNama(a.nama); });
+    const kunci = {}; if (!ulang) db.anggota.forEach(function (a) { const s2 = kSeq(a.noAnggota), k = nNama(a.nama); if (s2 && s2 <= cad && !(k in nomor)) kunci[s2] = k; });
     unik.forEach(function (k) { do { q++; } while (kunci[q] && kunci[q] !== k); nomor[k] = kFmt(q); });
     db.struktur.forEach(function (r) { r.noKta = r.aktif && nomor[nNama(r.nama)] ? nomor[nNama(r.nama)] : ''; });
     let ub = 0;
@@ -421,6 +421,11 @@
           case 'admin.kegiatan.hapus': db.kegiatan = db.kegiatan.filter(function (x) { return x.id !== d.id; }); save(); return ok({}, 'Kegiatan dihapus.');
           case 'admin.struktur.list': return ok(db.struktur.slice().sort(function (x, y) { return x.urut - y.urut; }));
           case 'admin.struktur.simpan': {
+            if (['Pimpinan Inti', 'Bidang'].indexOf(d.kelompok) < 0) d.kelompok = 'Bidang';
+            d.bidang = d.kelompok === 'Bidang' ? String(d.bidang || '').trim().replace(/\s+/g, ' ') : '';
+            if (d.kelompok === 'Bidang' && !d.bidang) return fail('Isi nama bidang.');
+            if (d.bidang) { const ada = db.struktur.find(function (r) { return r.kelompok === 'Bidang' && String(r.bidang || '').trim().toLowerCase() === d.bidang.toLowerCase(); }); if (ada) d.bidang = ada.bidang; }
+            if (!d.id && String(d.urut == null ? '' : d.urut).trim() === '') d.urut = db.struktur.reduce(function (m, r) { return r.kelompok === d.kelompok ? Math.max(m, Number(r.urut) || 0) : m; }, 0) + 1;
             const res = crud('struktur', 'STR', d, me, ['nama', 'jabatan', 'kelompok', 'bidang', 'foto', 'urut', 'aktif']);
             if (res.success) { const it = db.struktur.find(function (x) { return x.id === res.data.id; }); if (it) { it.urut = Number(it.urut) || 0; try { kSusun(false); } catch (e) {} save(); res.data = Object.assign({}, it); } }
             return res;

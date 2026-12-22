@@ -5,7 +5,6 @@
   const INK = '#171717', YEL = '#FFD629', DISPLAY = '"Bricolage Grotesque", "Plus Jakarta Sans", sans-serif', BODY = '"Plus Jakarta Sans", sans-serif';
   const canvas = $('#ecard-canvas'), ctx = canvas.getContext('2d');
   const logo = new Image(); logo.src = 'assets/img/logo-256.jpg';
-  const pinImg = new Image(); pinImg.src = 'assets/img/ikon-lokasi.webp';
   let member = null, foto = null, lastCek = null;
 
   function rr(x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); }
@@ -47,9 +46,14 @@
     ctx.fillStyle = INK; ctx.font = '800 ' + fs + 'px ' + DISPLAY; ctx.fillText(nama.toUpperCase(), 344, 330);
     ctx.font = '800 26px ' + BODY; const pill = 'KADER AMPG', pw = ctx.measureText(pill).width + 40;
     box(344, 356, pw, 48, 24, INK, 4); ctx.fillStyle = YEL; ctx.fillText(pill, 364, 389);
-    ctx.fillStyle = INK; ctx.font = '700 30px ' + BODY;
-    if (pinImg.complete && pinImg.naturalWidth) ctx.drawImage(pinImg, 344, 436, 27, 39);
-    ctx.fillStyle = INK; ctx.fillText(m ? m.kota : 'Kabupaten/Kota', 382, 470);
+    // Domisili: label pil kuning + ": Kabupaten/Kota", lalu garis kuning tipis
+    ctx.font = '800 24px ' + BODY; const lb = 'Domisili', lw = ctx.measureText(lb).width + 36;
+    ctx.fillStyle = YEL; rr(344, 432, lw, 44, 22); ctx.fill();
+    ctx.fillStyle = INK; ctx.fillText(lb, 362, 462);
+    const kota = ': ' + (m ? m.kota : 'Kabupaten/Kota');
+    ctx.font = '800 ' + fit(kota, 1030 - (344 + lw + 14), '800', 32, 20, BODY) + 'px ' + BODY;
+    ctx.fillText(kota, 344 + lw + 14, 465);
+    ctx.fillStyle = YEL; ctx.fillRect(344, 488, 690, 4);
     // nomor anggota
     box(344, 510, 700, 120, 22, YEL, 6);
     ctx.fillStyle = INK; ctx.font = '700 22px ' + BODY; ctx.fillText('NOMOR ANGGOTA', 376, 552);
@@ -156,7 +160,7 @@
       else A.toast('Perangkat ini belum mendukung berbagi gambar. Gunakan tombol Unduh.', 'info');
     });
     if (document.fonts && document.fonts.load) { try { await Promise.all([document.fonts.load('800 60px "Bricolage Grotesque"'), document.fonts.load('700 30px "Plus Jakarta Sans"')]); } catch (e) {} }
-    logo.onload = draw; pinImg.onload = draw;
+    logo.onload = draw;
     draw();
     const saved = A.store('ampg_reg') || {};
     const k = A.qs('kode') || saved.kode;

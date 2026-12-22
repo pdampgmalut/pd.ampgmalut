@@ -550,8 +550,13 @@
         '<div class="full" style="display:flex;gap:18px;flex-wrap:wrap">' + chk('unggulan', k.unggulan, 'Sorot kegiatan') + chk('aktif', k.aktif, 'Tampilkan di situs') + '</div>';
     }
   });
+  let strItems = [];
   VIEWS.struktur = crudView({
     onForm: function (fm, it, reload) {
+      // Kolom "Nama bidang" hanya tampil bila Kelompok = Bidang, agar nama bidang tidak terbuang diam-diam
+      const kel = fm.kelompok, bidWrap = $('[data-bid-wrap]', fm);
+      function syncKel() { const isB = kel.value === 'Bidang'; bidWrap.hidden = !isB; fm.bidang.required = isB; }
+      kel.addEventListener('change', syncKel); syncKel();
       const file = $('#pf-file', fm), prev = $('[data-pf-prev]', fm), st = $('[data-pf-st]', fm), url = fm.foto, del = $('[data-pf-del]', fm), lbl = $('[data-pf-lbl]', fm);
       const save = fm.closest('.modal').querySelector('[data-save]');
       function show(u) { prev.innerHTML = u ? '<img src="' + esc(A.imgUrl(u)) + '" alt="">' : icon('user') + '<small>1 : 1</small>'; prev.classList.toggle('has-img', !!u); del.hidden = !u; lbl.textContent = u ? 'Ganti foto' : 'Unggah foto'; }
@@ -584,6 +589,7 @@
       };
     },
     bind: function (c, items) {
+      strItems = items;
       // tandai nama pengurus ganda (mis. sisa bug edit lama) agar mudah dirapikan
       const norm = function (n) { return String(n || '').split(',')[0].toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); };
       const hit = {}; items.forEach(function (it) { const k = norm(it.nama); if (k && !/^\(/.test(it.nama)) hit[k] = (hit[k] || 0) + 1; });
@@ -594,9 +600,9 @@
       });
       if (dup.length) $('.card-head', c).insertAdjacentHTML('afterend', '<div class="card" style="background:#FFF1F0;padding:12px 14px;margin-bottom:var(--gap)">' + icon('alert') + ' <b>' + dup.length + ' baris pengurus bernama ganda.</b> Biasanya sisa bug edit lama yang membuat baris baru. Hapus baris yang tidak dipakai (🗑), lalu klik <b>Bersihkan foto tak terpakai</b>.</div>');
     },
-    type: 'struktur', noun: 'pengurus', hint: 'Urutan tabel = urutan Nomor KTA: Pimpinan Inti dulu, lalu Bidang, masing-masing menurut kolom Urut (angka kecil di atas). Nomor KTA pengurus disusun ulang otomatis setiap ada perubahan. Di halaman publik, Pimpinan Inti tampil sebagai bagan dan pengurus bidang dikelompokkan per bidang.',
+    type: 'struktur', noun: 'pengurus', hint: 'Urutan tabel = urutan Nomor KTA: Pimpinan Inti dulu, lalu Bidang, masing-masing menurut kolom Urut (angka kecil di atas). Pengurus baru yang Urut-nya dikosongkan otomatis masuk paling bawah. Nomor KTA pengurus disusun ulang otomatis setiap ada perubahan. Di halaman publik, Pimpinan Inti tampil sebagai bagan dan pengurus bidang dikelompokkan per bidang.',
     sort: function (a, b) { return ((a.kelompok === 'Bidang') - (b.kelompok === 'Bidang')) || ((Number(a.urut) || 0) - (Number(b.urut) || 0)); },   // sama dengan urutan nomor KTA
-    defaults: { kelompok: 'Pimpinan Inti', aktif: true, urut: 1 },
+    defaults: { kelompok: 'Bidang', aktif: true, urut: '' },
     cols: [
       { l: 'Foto', r: function (r) { const u = A.imgUrl(r.foto); return '<span class="tbl-ava">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" data-foto-fallback>' : icon('user')) + '</span>'; } },
       { l: 'Nama', r: function (r) { return '<b>' + esc(r.nama) + '</b>'; } },
@@ -610,8 +616,9 @@
       return f('Nama pengurus *', inp('nama', r.nama, 'maxlength="80" required'), true) +
         f('Jabatan *', inp('jabatan', r.jabatan, 'maxlength="80" placeholder="mis. Ketua, Sekretaris, Ketua Bidang"')) +
         f('Kelompok', '<select class="select" name="kelompok">' + opts(['Pimpinan Inti', 'Bidang'], r.kelompok) + '</select>') +
-        f('Nama bidang (wajib bila kelompok Bidang)', inp('bidang', r.bidang, 'maxlength="80" placeholder="mis. Kaderisasi & Organisasi"')) +
-        f('Urutan tampil', inp('urut', r.urut, 'type="number" min="0"')) +
+        '<div class="field" data-bid-wrap><label>Nama bidang *</label>' + inp('bidang', r.bidang, 'maxlength="80" list="dl-bidang" autocomplete="off" placeholder="Pilih atau ketik bidang baru"') +
+          '<datalist id="dl-bidang">' + Object.keys(strItems.reduce(function (o, x) { if (x.kelompok === 'Bidang' && x.bidang) o[x.bidang] = 1; return o; }, {})).map(function (b) { return '<option value="' + esc(b) + '">'; }).join('') + '</datalist></div>' +
+        f('Urutan (Urut)', inp('urut', r.urut, 'type="number" min="0" placeholder="Kosongkan = paling bawah"')) +
         '<div class="field full"><label>Foto pengurus (opsional)</label><div class="foto-up">' +
           '<div class="foto-prev is-square" data-pf-prev>' + (r.foto ? '<img src="' + esc(A.imgUrl(r.foto)) + '" alt="">' : icon('user') + '<small>1 : 1</small>') + '</div>' +
           '<div class="foto-info"><p>Unggah foto dari perangkat. Foto otomatis dipotong persegi dan diperkecil (600×600). Saat disimpan, foto lama otomatis dipindah ke Sampah Google Drive.</p>' +
