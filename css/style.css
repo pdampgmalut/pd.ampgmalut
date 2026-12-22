@@ -1246,3 +1246,8 @@ html { overflow-x: clip; }
   .hs-ico { width: 38px; height: 38px; }
   .hs-ico .ico { width: 20px; height: 20px; }
 }
+
+/* Deskripsi judul memakai lebar penuh — tidak dipatahkan paksa */
+.page-head p { max-width: none; }
+.section-head > div:first-child { flex: 1 1 520px; min-width: 0; }
+.section-head p { max-width: none; }
