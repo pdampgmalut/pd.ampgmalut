@@ -594,8 +594,8 @@
       });
       if (dup.length) $('.card-head', c).insertAdjacentHTML('afterend', '<div class="card" style="background:#FFF1F0;padding:12px 14px;margin-bottom:var(--gap)">' + icon('alert') + ' <b>' + dup.length + ' baris pengurus bernama ganda.</b> Biasanya sisa bug edit lama yang membuat baris baru. Hapus baris yang tidak dipakai (🗑), lalu klik <b>Bersihkan foto tak terpakai</b>.</div>');
     },
-    type: 'struktur', noun: 'pengurus', hint: 'Pimpinan Inti tampil sebagai bagan (jabatan berawalan “Ketua” menjadi puncak). Pengurus bidang dikelompokkan menurut nama bidang. Halaman ini diakses dari kartu Struktur Organisasi di beranda.',
-    sort: function (a, b) { return (Number(a.urut) || 0) - (Number(b.urut) || 0); },
+    type: 'struktur', noun: 'pengurus', hint: 'Urutan tabel = urutan Nomor KTA: Pimpinan Inti dulu, lalu Bidang, masing-masing menurut kolom Urut (angka kecil di atas). Nomor KTA pengurus disusun ulang otomatis setiap ada perubahan. Di halaman publik, Pimpinan Inti tampil sebagai bagan dan pengurus bidang dikelompokkan per bidang.',
+    sort: function (a, b) { return ((a.kelompok === 'Bidang') - (b.kelompok === 'Bidang')) || ((Number(a.urut) || 0) - (Number(b.urut) || 0)); },   // sama dengan urutan nomor KTA
     defaults: { kelompok: 'Pimpinan Inti', aktif: true, urut: 1 },
     cols: [
       { l: 'Foto', r: function (r) { const u = A.imgUrl(r.foto); return '<span class="tbl-ava">' + (u ? '<img src="' + esc(u) + '" alt="" loading="lazy" data-foto-fallback>' : icon('user')) + '</span>'; } },
@@ -738,9 +738,8 @@
     const m = A.Modal.create('modal-kta', { title: 'Susun Nomor KTA', foot: true });
     $('.modal-body', m).innerHTML =
       '<div class="detail-card"><p style="margin:0 0 8px">Aturan penomoran <b>AMPG-MU-tahun-urut</b>:</p><ol style="margin:0;padding-left:22px;display:grid;gap:4px;font-size:.92rem;list-style:decimal">' +
-        '<li><b>Pimpinan Inti</b> mendapat nomor pertama: Ketua → Wakil Ketua → Sekretaris → Wakil Sekretaris → Bendahara → Wakil Bendahara → lainnya (menurut kolom Urut).</li>' +
-        '<li>Lalu <b>pengurus Bidang</b>, per bidang menurut kolom Urut.</li>' +
-        '<li><b>Anggota</b> mendapat nomor <b>setelah</b> blok cadangan pengurus, berurutan menurut tanggal verifikasi.</li>' +
+        '<li>Nomor pengurus <b>mengikuti urutan tabel Struktur dari atas ke bawah</b>: semua <b>Pimpinan Inti</b> dulu, lalu semua <b>Bidang</b>, masing-masing menurut kolom <b>Urut</b>. Atur kolom Urut untuk mengubah urutan.</li>' +
+        '<li>Nomor pengurus <b>disusun ulang otomatis</b> setiap kali data pengurus ditambah, diubah, atau dihapus.</li>' +        '<li><b>Anggota</b> mendapat nomor <b>setelah</b> blok cadangan pengurus, berurutan menurut tanggal verifikasi.</li>' +
         '<li>Pengurus yang juga terdaftar sebagai anggota (nama sama) memakai <b>satu nomor</b> yang sama.</li></ol></div>' +
       '<form class="form-grid" data-kta-form novalidate>' +
         f('Cadangan nomor pengurus (0001 s.d. …)', inp('cad', cad, 'type="number" min="10" max="2000" step="1"')) +

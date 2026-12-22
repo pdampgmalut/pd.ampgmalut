@@ -213,12 +213,22 @@
   function kSeq(no) { const m = String(no || '').match(/-(\d{4,})$/); return m ? Number(m[1]) : 0; }
   function kRank(j) { const R = [/^ketua(\s|$)/i, /^wakil ketua/i, /^sekretaris/i, /^wakil sekretaris/i, /^bendahara/i, /^wakil bendahara/i]; for (let i = 0; i < R.length; i++) if (R[i].test(String(j || '').trim())) return i; return 50; }
   function kUrutan() {
-    const ak = db.struktur.filter(function (r) { return r.aktif && nNama(r.nama); });
-    const inti = ak.filter(function (r) { return r.kelompok !== 'Bidang'; }).sort(function (a, b) { return kRank(a.jabatan) - kRank(b.jabatan) || a.urut - b.urut; });
-    const bid = ak.filter(function (r) { return r.kelompok === 'Bidang'; }), mu = {};
-    bid.forEach(function (r) { if (!(r.bidang in mu) || r.urut < mu[r.bidang]) mu[r.bidang] = r.urut; });
-    bid.sort(function (a, b) { return (mu[a.bidang] - mu[b.bidang]) || String(a.bidang).localeCompare(String(b.bidang)) || a.urut - b.urut; });
-    return inti.concat(bid);
+    return db.struktur.map(function (r, i) { return { r: r, i: i }; }).filter(function (x) { return x.r.aktif && nNama(x.r.nama); })
+      .sort(function (a, b) { return ((a.r.kelompok === 'Bidang') - (b.r.kelompok === 'Bidang')) || ((Number(a.r.urut) || 0) - (Number(b.r.urut) || 0)) || (a.i - b.i); })
+      .map(function (x) { return x.r; });
+  }
+  function kSusun(ulang) {
+    const cad = kCad(), urut = kUrutan(), nomor = {}, unik = []; let q = 0;
+    urut.forEach(function (r) { const k = nNama(r.nama); if (!(k in nomor)) { nomor[k] = ''; unik.push(k); } });
+    if (unik.length > cad) throw new Error('Jumlah pengurus (' + unik.length + ') melebihi cadangan nomor (' + cad + ').');
+    const kunci = {}; if (!ulang) db.anggota.forEach(function (a) { const s2 = kSeq(a.noAnggota); if (s2 && s2 <= cad) kunci[s2] = nNama(a.nama); });
+    unik.forEach(function (k) { do { q++; } while (kunci[q] && kunci[q] !== k); nomor[k] = kFmt(q); });
+    db.struktur.forEach(function (r) { r.noKta = r.aktif && nomor[nNama(r.nama)] ? nomor[nNama(r.nama)] : ''; });
+    let ub = 0;
+    if (ulang) { let sq = cad; db.anggota.filter(function (a) { return a.noAnggota || a.status === 'Aktif'; }).sort(function (a, b) { return String(a.diverifikasi || a.tanggal).localeCompare(String(b.diverifikasi || b.tanggal)); })
+      .forEach(function (a) { const no = nomor[nNama(a.nama)] || kFmt(++sq); if (a.noAnggota !== no) { a.noAnggota = no; ub++; } }); db.seq = sq; }
+    else db.anggota.forEach(function (a) { const k = nNama(a.nama); if (nomor[k] && a.noAnggota && a.noAnggota !== nomor[k] && kSeq(a.noAnggota) <= cad) { a.noAnggota = nomor[k]; ub++; } });
+    return { pengurus: urut.map(function (r) { return { nama: r.nama, jabatan: r.jabatan, kelompok: r.kelompok, bidang: r.bidang || '', noKta: nomor[nNama(r.nama)] }; }), jumlah: unik.length, cadangan: cad, anggotaDiubah: ub };
   }
   function kUsed(exS, exA) { const u = {}; db.struktur.forEach(function (r) { if (r.id !== exS && r.aktif && kSeq(r.noKta)) u[kSeq(r.noKta)] = 1; }); db.anggota.forEach(function (a) { if (a.id !== exA && kSeq(a.noAnggota)) u[kSeq(a.noAnggota)] = 1; }); return u; }
   function kPengurus(o) { if (!o.aktif) { o.noKta = ''; return; } if (o.noKta || !nNama(o.nama)) return; const sm = db.struktur.find(function (r) { return r.id !== o.id && r.aktif && r.noKta && nNama(r.nama) === nNama(o.nama); }); if (sm) { o.noKta = sm.noKta; return; } const u = kUsed(o.id), c = kCad(); for (let q = 1; q <= c; q++) if (!u[q]) { o.noKta = kFmt(q); return; } }
@@ -412,24 +422,15 @@
           case 'admin.struktur.list': return ok(db.struktur.slice().sort(function (x, y) { return x.urut - y.urut; }));
           case 'admin.struktur.simpan': {
             const res = crud('struktur', 'STR', d, me, ['nama', 'jabatan', 'kelompok', 'bidang', 'foto', 'urut', 'aktif']);
-            if (res.success) { const it = db.struktur.find(function (x) { return x.id === res.data.id; }); if (it) { it.urut = Number(it.urut) || 0; kPengurus(it); save(); res.data = Object.assign({}, it); } }
+            if (res.success) { const it = db.struktur.find(function (x) { return x.id === res.data.id; }); if (it) { it.urut = Number(it.urut) || 0; try { kSusun(false); } catch (e) {} save(); res.data = Object.assign({}, it); } }
             return res;
           }
           case 'admin.kta.susun': {
-            const cad = kCad(), urut = kUrutan(), nomor = {}, unik = []; let q = 0;
-            urut.forEach(function (r) { const k = nNama(r.nama); if (!(k in nomor)) { nomor[k] = ''; unik.push(k); } });
-            if (unik.length > cad) return fail('Jumlah pengurus (' + unik.length + ') melebihi cadangan nomor (' + cad + ').');
-            const kunci = {}; if (!d.ulangAnggota) db.anggota.forEach(function (a) { if (kSeq(a.noAnggota)) kunci[kSeq(a.noAnggota)] = nNama(a.nama); });
-            unik.forEach(function (k) { do { q++; } while (kunci[q] && kunci[q] !== k); nomor[k] = kFmt(q); });
-            db.struktur.forEach(function (r) { r.noKta = r.aktif && nomor[nNama(r.nama)] ? nomor[nNama(r.nama)] : ''; });
-            let ub = 0;
-            if (d.ulangAnggota) { let sq = cad; db.anggota.filter(function (a) { return a.noAnggota || a.status === 'Aktif'; }).sort(function (a, b) { return String(a.diverifikasi || a.tanggal).localeCompare(String(b.diverifikasi || b.tanggal)); })
-              .forEach(function (a) { const no = nomor[nNama(a.nama)] || kFmt(++sq); if (a.noAnggota !== no) { a.noAnggota = no; ub++; } }); db.seq = sq; }
-            addAudit(me, 'SUSUN_KTA', 'Nomor KTA', unik.length + ' pengurus'); save();
-            return ok({ pengurus: urut.map(function (r) { return { nama: r.nama, jabatan: r.jabatan, kelompok: r.kelompok, bidang: r.bidang || '', noKta: nomor[nNama(r.nama)] }; }), cadangan: cad, anggotaDiubah: ub },
-              'Nomor KTA tersusun: ' + unik.length + ' pengurus' + (d.ulangAnggota ? ', ' + ub + ' nomor anggota diperbarui' : '') + '.');
+            let h; try { h = kSusun(!!d.ulangAnggota); } catch (e) { return fail(e.message); }
+            addAudit(me, 'SUSUN_KTA', 'Nomor KTA', h.jumlah + ' pengurus'); save();
+            return ok(h, 'Nomor KTA tersusun: ' + h.jumlah + ' pengurus' + (h.anggotaDiubah ? ', ' + h.anggotaDiubah + ' nomor anggota diperbarui' : '') + '.');
           }
-          case 'admin.struktur.hapus': db.struktur = db.struktur.filter(function (x) { return x.id !== d.id; }); save(); return ok({}, 'Pengurus dihapus.');
+          case 'admin.struktur.hapus': db.struktur = db.struktur.filter(function (x) { return x.id !== d.id; }); try { kSusun(false); } catch (e) {} save(); return ok({}, 'Pengurus dihapus.');
           case 'admin.anggota.list': {
             let r = db.anggota.slice().reverse(); const counts = { Menunggu: 0, Aktif: 0, Ditolak: 0, Nonaktif: 0 }; r.forEach(function (a) { counts[a.status]++; });
             if (d.status) r = r.filter(function (a) { return a.status === d.status; });
