@@ -117,7 +117,8 @@
     member = d;
     // pas foto 3x4 dari pendaftaran (hanya dikirim server bila keanggotaan aktif)
     foto = null;
-    if (d.fotoData) { const im = new Image(); im.onload = function () { if (member === d) { foto = im; draw(); } }; im.src = d.fotoData; }
+    const src = d.fotoData || (d.status === 'Aktif' && d.fotoBaru);   // foto yang baru diunggah langsung dipakai di kartu
+    if (src) { const im = new Image(); im.onload = function () { if (member === d) { foto = im; draw(); } }; im.src = src; }
     const note = { Menunggu: 'Pendaftaran Anda sedang diverifikasi pengurus. Silakan cek kembali secara berkala.', Aktif: 'Keanggotaan Anda aktif. Kartu anggota digital siap diunduh.', Ditolak: 'Pendaftaran belum dapat disetujui.', Nonaktif: 'Keanggotaan sedang tidak aktif.' }[d.status] || '';
     $('[data-cek-result]').innerHTML = '<div class="box box-lg cek-card"><div class="detail-meta">' + A.badge('anggota', d.status) + '<span class="tag">' + esc(d.kode) + '</span></div>' +
       '<h3>' + esc(d.nama) + '</h3><p class="muted">' + esc(note) + (d.alasan ? ' <b>Keterangan:</b> ' + esc(d.alasan) : '') + '</p>' + steps(d.status) +
@@ -141,11 +142,6 @@
       try { const r = await API.call('anggota.cek', { kode: kode, tanggalLahir: tgl }); lastCek = { kode: kode, tanggalLahir: tgl }; showResult(r.data); A.store('ampg_reg', { kode: kode, tanggalLahir: tgl }); }
       catch (err) { A.toast(err.message, 'error'); }
       finally { btn.classList.remove('is-loading'); }
-    });
-    $('#m-foto').addEventListener('change', function () {
-      const file = this.files && this.files[0]; if (!file) { foto = null; draw(); return; }
-      if (!/^image\//.test(file.type)) { A.toast('Pilih berkas gambar.', 'error'); return; }
-      const img = new Image(); img.onload = function () { foto = img; draw(); }; img.src = URL.createObjectURL(file);
     });
     const blob = function () { return new Promise(function (res) { canvas.toBlob(res, 'image/png'); }); };
     const fname = function () { return 'kartu-anggota-' + String(member && member.noAnggota || 'ampg').toLowerCase() + '.png'; };
