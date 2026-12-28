@@ -1251,3 +1251,9 @@ html { overflow-x: clip; }
 .page-head p { max-width: none; }
 .section-head > div:first-child { flex: 1 1 520px; min-width: 0; }
 .section-head p { max-width: none; }
+
+/* v2.4.7 — Header tablet & HP: "AMPG" + "MALUKU UTARA" kecil (ukuran sama dengan desktop) */
+@media (max-width: 1180px) {
+  .brand-text small { display: block; }
+  .brand-text small .bt-full { display: none; }
+}
