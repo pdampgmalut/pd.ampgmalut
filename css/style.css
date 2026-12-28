@@ -1257,3 +1257,10 @@ html { overflow-x: clip; }
   .brand-text small { display: block; }
   .brand-text small .bt-full { display: none; }
 }
+/* v2.4.8 — HP & tablet (menu ☰): tulisan lengkap seperti desktop */
+@media (max-width: 1024px) {
+  .brand-text small .bt-full { display: inline; }
+}
+@media (max-width: 359px) {
+  .brand-text small { font-size: .5rem; letter-spacing: .05em; }
+}
