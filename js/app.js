@@ -596,8 +596,11 @@
       const r = btn.getBoundingClientRect(), vh = window.innerHeight, below = vh - r.bottom - 12, above = r.top - 12;
       const up = below < 220 && above > below;
       const maxH = Math.max(140, Math.min(320, up ? above : below));
-      list.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 200) - 8)) + 'px';
       list.style.minWidth = r.width + 'px';
+      // daftar boleh lebih lebar dari tombol (nama panjang tidak terlipat); tombol di sisi kanan → daftar rata kanan dengan tombol
+      const lw = list.offsetWidth || Math.max(r.width, 200), vw = document.documentElement.clientWidth;
+      const left = r.left + lw > vw - 8 ? r.right - lw : r.left;
+      list.style.left = Math.max(8, Math.min(left, vw - lw - 8)) + 'px';
       list.style.maxHeight = maxH + 'px';
       if (up) { list.style.top = ''; list.style.bottom = (vh - r.top + 6) + 'px'; } else { list.style.bottom = ''; list.style.top = (r.bottom + 6) + 'px'; }
       w.classList.toggle('fs-up', up);

@@ -215,3 +215,7 @@ body[data-page="admin"] .demo-banner { position: sticky; top: 0; z-index: 80; }
   .agt-bar .agt-seg, .agt-bar .search { flex: 1 1 100%; }
   .agt-bar .fs { flex: 1 1 auto; }
 }
+/* v2.5.4 — Filter kota selebar kolomnya & rata kanan (sejajar tombol Unduh CSV) */
+.agt-bar .fs { margin-left: auto; }
+.agt-bar .fs-btn { width: 100%; }
+.agt-sub .btn { margin-left: auto; }
