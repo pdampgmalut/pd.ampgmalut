@@ -656,18 +656,23 @@
       const r = await call('admin.anggota.list', st), cn = r.data.counts || {};
       $('[data-segwrap]', c).innerHTML = seg('Status anggota', [{ v: 'Menunggu', l: 'Menunggu', n: cn.Menunggu }, { v: 'Aktif', l: 'Aktif', n: cn.Aktif }, { v: 'Ditolak', l: 'Ditolak' }, { v: 'Nonaktif', l: 'Nonaktif' }, { v: '', l: 'Semua' }], st.status);
       $('[data-list]', c).innerHTML = !r.data.items.length ? '<div class="card admin-empty">Tidak ada data di sini.</div>' :
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Daftar</th><th>Nama</th><th>Wilayah</th><th>Usia</th><th>Kode / No. Anggota</th><th>Status</th></tr></thead><tbody>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Daftar</th><th>Nama</th><th>Wilayah</th><th>Usia</th><th>Kode / No. Anggota</th><th>Status</th><th class="nowrap">Aksi</th></tr></thead><tbody>' +
         r.data.items.map(function (a) {
           return '<tr class="is-click" data-agt="' + esc(a.id) + '" tabindex="0"><td class="nowrap">' + esc(A.fmtDate(a.tanggal)) + '</td><td><b>' + esc(a.nama) + '</b>' + (a.adaFoto ? '' : ' <span class="tag" title="Pas foto belum diunggah" style="font-size:.66rem;padding:1px 6px">tanpa foto</span>') + '<div class="muted-sm">' + esc(a.jenisKelamin) + ' · NIK ' + esc(a.nik) + '</div></td><td>' + esc(a.kota) + '</td><td>' + esc(a.umur) + ' th</td>' +
-            '<td class="nowrap"><b>' + esc(a.kode) + '</b>' + (a.noAnggota ? '<div class="muted-sm">' + esc(a.noAnggota) + '</div>' : '') + '</td><td>' + A.badge('anggota', a.status) + '</td></tr>';
+            '<td class="nowrap"><b>' + esc(a.kode) + '</b>' + (a.noAnggota ? '<div class="muted-sm">' + esc(a.noAnggota) + '</div>' : '') + '</td><td>' + A.badge('anggota', a.status) + '</td>' +
+            '<td><div class="acts"><button class="btn btn-sm" type="button" data-agt-edit="' + esc(a.id) + '" aria-label="Ubah data ' + esc(a.nama) + '" title="Ubah data">' + icon('edit') + '</button>' +
+            '<button class="btn btn-sm btn-ghost" type="button" data-agt-del="' + esc(a.id) + '" data-nama="' + esc(a.nama) + '" aria-label="Hapus ' + esc(a.nama) + '" title="Hapus">' + icon('trash') + '</button></div></td></tr>';
         }).join('') + '</tbody></table></div>' + pager(r.data);
     }
     c.addEventListener('click', function (e) {
       const sb = e.target.closest('[data-seg]'); if (sb) { st.status = sb.dataset.seg; st.page = 1; return load(); }
       const pb = e.target.closest('[data-pg]'); if (pb) { st.page = Number(pb.dataset.pg); return load(); }
-      const tr = e.target.closest('[data-agt]'); if (tr) openAgt(tr.dataset.agt, function () { refreshCounts(); load(); });
+      const reload = function () { refreshCounts(); load(); };
+      const eb = e.target.closest('[data-agt-edit]'); if (eb) return editAgt(eb.dataset.agtEdit, reload);
+      const db = e.target.closest('[data-agt-del]'); if (db) return hapusAgt(db.dataset.agtDel, db.dataset.nama, reload);
+      const tr = e.target.closest('[data-agt]'); if (tr) openAgt(tr.dataset.agt, reload);
     });
-    c.addEventListener('keydown', function (e) { const tr = e.target.closest('[data-agt]'); if (tr && e.key === 'Enter') openAgt(tr.dataset.agt, function () { refreshCounts(); load(); }); });
+    c.addEventListener('keydown', function (e) { const tr = e.target.closest('[data-agt]'); if (tr && e.key === 'Enter' && !e.target.closest('button')) openAgt(tr.dataset.agt, function () { refreshCounts(); load(); }); });
     $('[data-q]', c).addEventListener('input', A.debounce(function (e) { st.q = e.target.value.trim(); st.page = 1; load(); }, 300));
     $('[data-csv]', c).addEventListener('click', async function () {
       const r = await call('admin.anggota.list', { status: st.status, semua: true, size: 5000 });
@@ -675,6 +680,43 @@
     });
     await load();
   };
+  async function hapusAgt(id, nama, onChange) {
+    if (!(await confirmBox('Hapus data pendaftar?', 'Data pribadi ' + nama + ' beserta pas fotonya akan dihapus permanen (mis. atas permintaan yang bersangkutan). Tindakan ini tidak dapat dibatalkan.', 'Hapus permanen', true))) return false;
+    try { const r = await call('admin.anggota.hapus', { id: id }); A.toast(r.message, 'success'); onChange && onChange(); return true; }
+    catch (err) { A.toast(err.message, 'error'); return false; }
+  }
+  async function editAgt(id, onChange) {
+    const m = A.Modal.create('modal-agt-edit', { title: 'Ubah Data Pendaftar', foot: true });
+    const body = $('.modal-body', m), foot = $('.modal-foot', m);
+    body.innerHTML = '<div class="skeleton"><div class="sk w60"></div><div class="sk"></div></div>'; foot.innerHTML = '';
+    A.Modal.open(m);
+    let a;
+    try { a = (await call('admin.anggota.detail', { id: id })).data; } catch (err) { body.innerHTML = A.stateBox('error', 'Gagal memuat', err.message); return; }
+    const kota = A.WILAYAH.filter(function (k) { return k !== 'Luar Maluku Utara'; });
+    body.innerHTML = '<div class="detail-meta" style="margin-bottom:12px">' + A.badge('anggota', a.status) + '<span class="tag">' + esc(a.kode) + '</span>' + (a.noAnggota ? '<span class="tag" style="background:var(--yellow)">' + esc(a.noAnggota) + '</span>' : '') + '</div>' +
+      '<form class="form-grid" data-agt-form novalidate>' +
+      f('Nama lengkap *', inp('nama', a.nama, 'maxlength="80" autocomplete="off" required'), true) +
+      f('NIK *', inp('nik', a.nik, 'inputmode="numeric" maxlength="16" autocomplete="off" required')) +
+      f('Jenis kelamin *', '<select class="select" name="jenisKelamin">' + opts(['Laki-laki', 'Perempuan'], a.jenisKelamin) + '</select>') +
+      f('Tempat lahir *', inp('tempatLahir', a.tempatLahir, 'maxlength="60" required')) +
+      '<div class="field"><label for="ae-lahir">Tanggal lahir *</label><input class="input" id="ae-lahir" name="tanggalLahir" type="date" value="' + esc(a.tanggalLahir) + '" required></div>' +
+      f('Alamat sesuai KTP *', '<textarea class="textarea" name="alamat" maxlength="300" rows="3" required>' + esc(a.alamat) + '</textarea>', true) +
+      f('Domisili saat ini *', inp('domisili', a.domisili, 'maxlength="120" required')) +
+      f('Kabupaten/Kota *', '<select class="select" name="kota">' + opts(kota, a.kota) + '</select>') +
+      f('Nomor WhatsApp *', inp('hp', a.hp, 'inputmode="tel" maxlength="16" required')) +
+      f('Email', inp('email', a.email, 'type="email" maxlength="120"')) +
+      '</form><p class="muted-sm" style="margin-top:10px">' + icon('lock') + ' Perubahan tercatat di Audit Log (tanpa isi data pribadi). Nomor anggota, status, dan pas foto tidak berubah di sini.</p>';
+    foot.innerHTML = '<button class="btn" type="button" data-close>Batal</button><button class="btn btn-primary" type="button" data-save><span class="spinner"></span>Simpan perubahan</button>';
+    $('[data-save]', m).onclick = async function () {
+      const btn = this; btn.classList.add('is-loading');
+      try {
+        const d = formData($('[data-agt-form]', m)); d.id = id;
+        const res = await call('admin.anggota.ubah', d);
+        A.toast(res.message, 'success'); A.Modal.close(m); onChange && onChange();
+      } catch (err) { A.toast(err.message, 'error'); }
+      finally { btn.classList.remove('is-loading'); }
+    };
+  }
   async function openAgt(id, onChange) {
     const m = A.Modal.create('modal-agt', { title: 'Verifikasi Pendaftar' });
     const body = $('.modal-body', m);
@@ -702,7 +744,7 @@
         (a.status === 'Aktif' ? '<button class="btn btn-sm" type="button" data-st="Nonaktif">' + icon('lock') + ' Nonaktifkan</button>' : '') +
         (a.status !== 'Menunggu' ? '<button class="btn btn-sm btn-ghost" type="button" data-st="Menunggu">Kembalikan ke antrean</button>' : '') +
       '</div><div class="field" data-alasan hidden><label for="agt-alasan">Keterangan (terlihat oleh pendaftar saat cek status)</label><input class="input" id="agt-alasan" maxlength="200" placeholder="mis. Data KTP tidak sesuai"><button class="btn btn-dark btn-sm" type="button" data-alasan-ok style="justify-self:start;margin-top:6px">Simpan</button></div></div>' +
-      '<div class="panel-actions"><button class="btn btn-sm btn-ghost" type="button" data-hapus style="color:#B4232A">' + icon('trash') + ' Hapus data pendaftar</button></div>';
+      '<div class="panel-actions"><button class="btn btn-sm" type="button" data-ubah>' + icon('edit') + ' Ubah data</button><button class="btn btn-sm btn-ghost" type="button" data-hapus style="color:#B4232A">' + icon('trash') + ' Hapus data pendaftar</button></div>';
     let pending = '';
     const save = function (stv, alasan) {
       call('admin.anggota.status', { id: id, status: stv, alasan: alasan || '' }).then(function (r) {
@@ -732,9 +774,9 @@
       if (!(await confirmBox('Hapus pas foto?', 'Foto ' + a.nama + ' dipindah ke Sampah Google Drive.', 'Hapus foto', true))) return;
       try { const res = await call('admin.anggota.foto', { id: id, hapus: true }); A.toast(res.message, 'success'); onChange && onChange(); openAgt(id, onChange); } catch (err) { A.toast(err.message, 'error'); }
     });
+    $('[data-ubah]', body).addEventListener('click', function () { A.Modal.close('modal-agt'); editAgt(id, onChange); });
     $('[data-hapus]', body).addEventListener('click', async function () {
-      if (!(await confirmBox('Hapus data pendaftar?', 'Data pribadi ' + a.nama + ' akan dihapus permanen (mis. atas permintaan yang bersangkutan).', 'Hapus permanen', true))) return;
-      call('admin.anggota.hapus', { id: id }).then(function (r) { A.toast(r.message, 'success'); A.Modal.close('modal-agt'); onChange && onChange(); }, function (err) { A.toast(err.message, 'error'); });
+      if (await hapusAgt(id, a.nama, onChange)) A.Modal.close('modal-agt');
     });
   }
 

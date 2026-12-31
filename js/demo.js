@@ -174,7 +174,7 @@
     const u = db.pengguna.find(function (x) { return 'demo.' + x.username === token && x.aktif; });
     return u ? { username: u.username, nama: u.nama, role: u.role } : null;
   }
-  const ADMIN_ONLY = ['admin.foto.bersihkan', 'admin.kta.susun', 'admin.anggota.foto', 'admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
+  const ADMIN_ONLY = ['admin.foto.bersihkan', 'admin.kta.susun', 'admin.anggota.foto', 'admin.upload.foto', 'admin.rahasia.simpan', 'admin.wa.status', 'admin.wa.grup', 'admin.kegiatan.kirimWa', 'admin.aspirasi.hapus', 'admin.kategori.simpan', 'admin.kategori.hapus', 'admin.program.list', 'admin.program.simpan', 'admin.program.hapus', 'admin.kegiatan.list', 'admin.kegiatan.simpan', 'admin.kegiatan.hapus', 'admin.struktur.list', 'admin.struktur.simpan', 'admin.struktur.hapus', 'admin.anggota.list', 'admin.anggota.detail', 'admin.anggota.status', 'admin.anggota.hapus', 'admin.anggota.ubah', 'admin.pengguna.list', 'admin.pengguna.simpan', 'admin.pengguna.hapus', 'admin.pengaturan.simpan', 'admin.audit.list'];
   function crud(table, prefix, d, me, fields) {
     if (d.id) {
       const it = db[table].find(function (x) { return x.id === d.id; });
@@ -472,6 +472,21 @@
             if (!db.pengaturan.WA_GRUP_ID) return fail('Grup WhatsApp tujuan belum dipilih. Atur di Pengaturan → Integrasi WhatsApp.');
             addAudit(me, 'KIRIM_WA', 'Kegiatan:' + d.id, 'Agenda dikirim ke grup ' + db.pengaturan.WA_GRUP_NAMA); save();
             return ok({}, 'Mode demo: pesan tidak benar-benar dikirim. Di situs asli, agenda masuk ke grup ' + db.pengaturan.WA_GRUP_NAMA + '.');
+          }
+          case 'admin.anggota.ubah': {
+            const a = db.anggota.find(function (x) { return x.id === d.id; }); if (!a) return fail('Data anggota tidak ditemukan.');
+            const v = { nama: String(d.nama || '').trim(), nik: String(d.nik || '').replace(/\D/g, ''), tempatLahir: String(d.tempatLahir || '').trim(), tanggalLahir: String(d.tanggalLahir || ''), jenisKelamin: d.jenisKelamin, alamat: String(d.alamat || '').trim(), domisili: String(d.domisili || '').trim(), kota: d.kota, hp: String(d.hp || '').replace(/[\s-]/g, '').replace(/^(\+62|62)/, '0'), email: String(d.email || '').trim().toLowerCase() };
+            if (v.nama.length < 3) return fail('Nama lengkap wajib diisi sesuai KTP.');
+            if (!/^\d{16}$/.test(v.nik)) return fail('NIK harus 16 digit angka.');
+            if (v.tempatLahir.length < 2) return fail('Tempat lahir wajib diisi.');
+            if (!/^\d{4}-\d\d-\d\d$/.test(v.tanggalLahir)) return fail('Tanggal lahir tidak valid.');
+            if (['Laki-laki', 'Perempuan'].indexOf(v.jenisKelamin) < 0) return fail('Pilih jenis kelamin.');
+            if (v.alamat.length < 10) return fail('Alamat sesuai KTP wajib diisi lengkap.');
+            if (v.domisili.length < 3) return fail('Domisili saat ini wajib diisi.');
+            if (!/^08\d{7,12}$/.test(v.hp)) return fail('Nomor WhatsApp tidak valid.');
+            if (v.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) return fail('Format email tidak valid.');
+            if (db.anggota.some(function (x) { return x.id !== a.id && x.nik === v.nik && x.status !== 'Ditolak'; })) return fail('NIK ini sudah dipakai pendaftar lain.');
+            Object.assign(a, v); save(); return ok(agView(a, true), 'Data ' + a.nama + ' diperbarui.');
           }
           case 'admin.anggota.hapus': db.anggota = db.anggota.filter(function (x) { return x.id !== d.id; }); save(); return ok({}, 'Data pendaftar dihapus permanen.');
           case 'admin.pengguna.list': return ok(db.pengguna.map(function (u) { return { username: u.username, nama: u.nama, role: u.role, aktif: u.aktif, dibuat: u.dibuat, loginTerakhir: u.loginTerakhir }; }));
