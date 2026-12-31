@@ -605,6 +605,7 @@
     function open() {
       if (btn.disabled) return;
       if (fsOpen && fsOpen !== w) fsClose(fsOpen);
+      if (dpOpen) dpClose(dpOpen);
       render();
       w.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); fsOpen = w;
       place();
@@ -642,7 +643,157 @@
     Object.defineProperty(sel, 'selectedIndex', { configurable: true, get: function () { return descI.get.call(sel); }, set: function (v) { descI.set.call(sel, v); sync(); } });
     render();
   }
-  function enhanceSelects(root) { $$('select.select:not([data-fs])', root || document).forEach(fancySelect); }
+  /* ---------- Pemilih tanggal bergaya (menggantikan kalender bawaan Windows/Android) ----------
+     <input type="date"> asli tetap ada (tersembunyi): nilai tetap format YYYY-MM-DD, validasi & formulir tetap bekerja. */
+  const DP_BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const DP_HARI = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const DP_SVG = function (d) { return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; };
+  let dpOpen = null;
+  function dpYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function dpParse(s) { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+  function dpClose(w, focusBtn) {
+    if (!w) return;
+    w.classList.remove('is-open'); w._btn.setAttribute('aria-expanded', 'false');
+    if (dpOpen === w) dpOpen = null;
+    if (focusBtn) w._btn.focus({ preventScroll: true });
+  }
+  function datePicker(inp) {
+    if (!inp || inp.dataset.dp) return;
+    inp.dataset.dp = '1';
+    const w = document.createElement('div'); w.className = 'dp';
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = inp.className.replace(/\binput\b/, '') + ' input dp-btn';
+    btn.setAttribute('aria-haspopup', 'dialog'); btn.setAttribute('aria-expanded', 'false');
+    const labEl = inp.id && document.querySelector('label[for="' + inp.id + '"]');
+    const lab = inp.getAttribute('aria-label') || (labEl ? labEl.textContent.replace(/\*/g, '').trim() : '');
+    if (labEl) labEl.addEventListener('click', function (e) { e.preventDefault(); btn.focus(); });
+    const pop = document.createElement('div'); pop.className = 'dp-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', (lab || 'Tanggal') + ': pilih tanggal'); pop.tabIndex = -1;
+    w.appendChild(btn); w.appendChild(pop); w._btn = btn; w._pop = pop;
+    inp.tabIndex = -1; inp.setAttribute('aria-hidden', 'true'); inp.classList.add('dp-native');
+    const ph = inp.getAttribute('placeholder') || 'Pilih tanggal';
+    const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+    let view = 'day', cur = new Date(), focusD = null, yBase = 0;
+    function lim() { return { min: dpParse(inp.min), max: dpParse(inp.max) }; }
+    function out(a, b) { const L = lim(); return (L.min && b < L.min) || (L.max && a > L.max); }   // rentang [a,b] di luar min/max?
+    function today() { const t = new Date(); t.setHours(0, 0, 0, 0); return t; }
+    function sync() {
+      const d = dpParse(desc.get.call(inp));
+      btn.textContent = d ? d.getDate() + ' ' + DP_BLN[d.getMonth()] + ' ' + d.getFullYear() : ph;
+      btn.classList.toggle('is-ph', !d); btn.disabled = inp.disabled;
+      if (lab) btn.setAttribute('aria-label', lab + ': ' + (d ? btn.textContent : 'belum dipilih') + '. Buka kalender');
+    }
+    function setVal(v) {
+      if (desc.get.call(inp) !== v) { desc.set.call(inp, v); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); }
+      sync();
+    }
+    function render(fokus) {
+      const y = cur.getFullYear(), m = cur.getMonth(), sel = dpParse(desc.get.call(inp)), t = today();
+      let title, body, prevOk = true, nextOk = true;
+      if (view === 'day') {
+        title = '<button type="button" class="dp-title" data-dp-view="month" aria-label="Pilih bulan dan tahun">' + DP_BLN[m] + ' ' + y + '</button>';
+        const off = (new Date(y, m, 1).getDay() + 6) % 7;
+        let h = DP_HARI.map(function (x) { return '<span class="dp-dow" aria-hidden="true">' + x + '</span>'; }).join('');
+        for (let i = 0; i < 42; i++) {
+          const d = new Date(y, m, 1 - off + i), c = ['dp-cell', 'dp-day'];
+          if (d.getMonth() !== m) c.push('is-other');
+          if (+d === +t) c.push('is-today');
+          const isSel = sel && +d === +sel; if (isSel) c.push('is-sel');
+          const isF = focusD && +d === +focusD; if (isF) c.push('is-focus');
+          h += '<button type="button" class="' + c.join(' ') + '" data-d="' + dpYmd(d) + '" tabindex="' + (isF ? 0 : -1) + '"' + (out(d, d) ? ' disabled' : '') +
+            ' aria-label="' + d.getDate() + ' ' + DP_BLN[d.getMonth()] + ' ' + d.getFullYear() + '"' + (isSel ? ' aria-current="date"' : '') + '>' + d.getDate() + '</button>';
+        }
+        body = '<div class="dp-grid dp-days">' + h + '</div>';
+        prevOk = !out(new Date(y, m - 1, 1), new Date(y, m, 0)); nextOk = !out(new Date(y, m + 1, 1), new Date(y, m + 2, 0));
+      } else if (view === 'month') {
+        title = '<button type="button" class="dp-title" data-dp-view="year" aria-label="Pilih tahun">' + y + '</button>';
+        body = '<div class="dp-grid dp-months">' + DP_BLN.map(function (b, i) {
+          const c = ['dp-cell']; if (sel && sel.getFullYear() === y && sel.getMonth() === i) c.push('is-sel'); if (t.getFullYear() === y && t.getMonth() === i) c.push('is-today');
+          return '<button type="button" class="' + c.join(' ') + '" data-m="' + i + '"' + (out(new Date(y, i, 1), new Date(y, i + 1, 0)) ? ' disabled' : '') + ' aria-label="' + b + ' ' + y + '">' + b.slice(0, 3) + '</button>';
+        }).join('') + '</div>';
+        prevOk = !out(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31)); nextOk = !out(new Date(y + 1, 0, 1), new Date(y + 1, 11, 31));
+      } else {
+        title = '<span class="dp-title is-static">' + yBase + ' – ' + (yBase + 11) + '</span>';
+        let h = '';
+        for (let Y = yBase; Y < yBase + 12; Y++) {
+          const c = ['dp-cell']; if (sel && sel.getFullYear() === Y) c.push('is-sel'); if (t.getFullYear() === Y) c.push('is-today'); if (Y === y) c.push('is-focus');
+          h += '<button type="button" class="' + c.join(' ') + '" data-y="' + Y + '"' + (out(new Date(Y, 0, 1), new Date(Y, 11, 31)) ? ' disabled' : '') + '>' + Y + '</button>';
+        }
+        body = '<div class="dp-grid dp-years">' + h + '</div>';
+        prevOk = !out(new Date(yBase - 12, 0, 1), new Date(yBase - 1, 11, 31)); nextOk = !out(new Date(yBase + 12, 0, 1), new Date(yBase + 23, 11, 31));
+      }
+      pop.innerHTML = '<div class="dp-head"><button type="button" class="dp-nav" data-dp-step="-1" aria-label="Sebelumnya"' + (prevOk ? '' : ' disabled') + '>' + DP_SVG('m15 18-6-6 6-6') + '</button>' + title +
+        '<button type="button" class="dp-nav" data-dp-step="1" aria-label="Berikutnya"' + (nextOk ? '' : ' disabled') + '>' + DP_SVG('m9 18 6-6-6-6') + '</button></div>' + body +
+        '<div class="dp-foot"><button type="button" class="dp-link" data-dp-clear' + (desc.get.call(inp) && !inp.required ? '' : ' hidden') + '>Hapus</button>' +
+        '<button type="button" class="dp-link" data-dp-today' + (out(t, t) ? ' hidden' : '') + '>Hari ini</button></div>';
+      const f = (fokus && pop.querySelector(fokus + ':not([disabled])')) || pop.querySelector('.dp-cell.is-focus:not([disabled])') || pop.querySelector('.dp-cell.is-sel:not([disabled])') || pop.querySelector('.dp-cell:not([disabled])');
+      (f || pop).focus({ preventScroll: true });
+    }
+    function place() {
+      const r = btn.getBoundingClientRect(), vh = window.innerHeight, ph2 = pop.offsetHeight || 380;
+      const up = vh - r.bottom - 12 < ph2 && r.top - 12 > vh - r.bottom;
+      pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+      if (up) { pop.style.top = ''; pop.style.bottom = (vh - r.top + 6) + 'px'; } else { pop.style.bottom = ''; pop.style.top = (r.bottom + 6) + 'px'; }
+      w.classList.toggle('dp-up', up);
+    }
+    function open() {
+      if (btn.disabled) return;
+      if (dpOpen && dpOpen !== w) dpClose(dpOpen);
+      if (fsOpen) fsClose(fsOpen);
+      const sel = dpParse(desc.get.call(inp)), L = lim(), t = today();
+      const base = sel || (L.max && t > L.max ? L.max : (L.min && t < L.min ? L.min : t));
+      cur = new Date(base.getFullYear(), base.getMonth(), 1); focusD = new Date(base);
+      yBase = base.getFullYear() - 8;
+      view = (!sel && /lahir/i.test(inp.name || inp.id)) ? 'year' : 'day';      // tanggal lahir kosong: mulai dari pilihan tahun
+      w.classList.add('is-open'); btn.setAttribute('aria-expanded', 'true'); dpOpen = w;
+      render(); place();
+    }
+    function moveFocus(days, months) {
+      const d = new Date(focusD || cur);
+      if (months) d.setMonth(d.getMonth() + months); else d.setDate(d.getDate() + days);
+      if (out(d, d)) return;
+      focusD = d; cur = new Date(d.getFullYear(), d.getMonth(), 1); render();
+    }
+    btn.addEventListener('click', function () { w.classList.contains('is-open') ? dpClose(w, true) : open(); });
+    btn.addEventListener('keydown', function (e) { if (['ArrowDown', 'ArrowUp'].indexOf(e.key) > -1) { e.preventDefault(); open(); } });
+    pop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.d) { setVal(b.dataset.d); dpClose(w, true); return; }
+      if (b.dataset.dpStep) {
+        const k = Number(b.dataset.dpStep);
+        if (view === 'day') cur = new Date(cur.getFullYear(), cur.getMonth() + k, 1);
+        else if (view === 'month') cur = new Date(cur.getFullYear() + k, cur.getMonth(), 1);
+        else yBase += 12 * k;
+        render('[data-dp-step="' + k + '"]'); return;
+      }
+      if (b.dataset.dpView) { view = b.dataset.dpView; if (view === 'year') yBase = cur.getFullYear() - 8; render(); return; }
+      if (b.dataset.m) { cur = new Date(cur.getFullYear(), Number(b.dataset.m), 1); focusD = new Date(cur); view = 'day'; render(); place(); return; }
+      if (b.dataset.y) { cur = new Date(Number(b.dataset.y), cur.getMonth(), 1); view = 'month'; render(); return; }
+      if (b.hasAttribute('data-dp-clear')) { setVal(''); dpClose(w, true); return; }
+      if (b.hasAttribute('data-dp-today')) { setVal(dpYmd(today())); dpClose(w, true); }
+    });
+    pop.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); dpClose(w, true); return; }
+      if (view !== 'day' || !e.target.classList.contains('dp-day')) return;
+      const map = { ArrowLeft: [-1], ArrowRight: [1], ArrowUp: [-7], ArrowDown: [7], PageUp: [0, -1], PageDown: [0, 1] };
+      if (map[e.key]) { e.preventDefault(); focusD = dpParse(e.target.dataset.d); moveFocus(map[e.key][0], map[e.key][1]); }
+    });
+    pop.addEventListener('focusout', function (e) { if (e.relatedTarget && !w.contains(e.relatedTarget)) dpClose(w); });
+    Object.defineProperty(inp, 'value', { configurable: true, get: function () { return desc.get.call(inp); }, set: function (v) { desc.set.call(inp, v); sync(); } });
+    inp.addEventListener('change', sync);
+    inp.addEventListener('focus', function () { btn.focus(); });
+    if (inp.form) inp.form.addEventListener('reset', function () { setTimeout(sync, 0); });
+    new MutationObserver(sync).observe(inp, { attributes: true, attributeFilter: ['disabled', 'value'] });
+    sync();
+  }
+  document.addEventListener('click', function (e) { if (dpOpen && !dpOpen.contains(e.target)) dpClose(dpOpen); });
+  window.addEventListener('resize', function () { if (dpOpen) dpClose(dpOpen); });
+  window.addEventListener('scroll', function (e) { if (dpOpen && !(e.target && e.target.nodeType === 1 && dpOpen.contains(e.target))) dpClose(dpOpen); }, true);
+
+  function enhanceSelects(root) {
+    $$('select.select:not([data-fs])', root || document).forEach(fancySelect);
+    $$('input[type="date"]:not([data-dp])', root || document).forEach(datePicker);
+  }
   document.addEventListener('click', function (e) { if (fsOpen && !fsOpen.contains(e.target)) fsClose(fsOpen); });
   window.addEventListener('resize', function () { if (fsOpen) fsClose(fsOpen); });
   window.addEventListener('scroll', function (e) { if (fsOpen && !(e.target && e.target.nodeType === 1 && fsOpen._list.contains(e.target))) fsClose(fsOpen); }, true);
@@ -701,7 +852,7 @@
 
   window.App = {
     prosesFoto: prosesFoto,
-    fancySelect: fancySelect, enhanceSelects: enhanceSelects,
+    fancySelect: fancySelect, enhanceSelects: enhanceSelects, datePicker: datePicker,
     PSTK: PSTK, KSTK: KSTK, stk: stk, agendaText: agendaText, waUrl: waUrl, copyText: copyText, siteBase: siteBase,
     PKAT: PKAT, KKAT: KKAT, BULAN: BULAN, ymdParts: ymdParts, fmtYmd: fmtYmd, todayYmd: todayYmd, badge: badge, imgUrl: imgUrl, lightbox: lightbox, applySettings: applySettings,
     $: $, $$: $$, esc: esc, icon: icon, fmt: fmt, fmtDate: fmtDate, timeAgo: timeAgo, debounce: debounce, qs: qs, store: store,

@@ -1264,3 +1264,65 @@ html { overflow-x: clip; }
 @media (max-width: 359px) {
   .brand-text small { font-size: .5rem; letter-spacing: .05em; }
 }
+
+/* v2.5 — Pemilih tanggal bergaya (pengganti kalender bawaan Windows) */
+.dp { position: relative; display: block; min-width: 0; }
+.dp-native { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; pointer-events: none; z-index: -1; }
+.dp-btn { display: block; width: 100%; text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); font: inherit; font-weight: 600; padding-right: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center; }
+.dp-btn.is-ph { color: #8a8a8a; }
+.dp-btn:disabled { opacity: .55; cursor: not-allowed; }
+.dp-btn:focus-visible, .dp.is-open > .dp-btn { outline: none; box-shadow: var(--sh-sm); background-color: var(--yellow-3); }
+.dp-pop { display: none; position: fixed; z-index: 400; width: 312px; max-width: calc(100vw - 16px); padding: 12px; background: var(--white); border: 2.5px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); outline: none; }
+.dp.is-open > .dp-pop { display: block; animation: fsIn .14s ease-out; }
+.dp.dp-up > .dp-pop { animation-name: fsInUp; }
+.dp-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.dp-title { flex: 1; min-width: 0; text-align: center; font: inherit; font-weight: 800; font-size: 1rem; color: var(--ink); padding: 7px 8px; border-radius: 10px; border: 2px solid transparent; background: none; cursor: pointer; }
+.dp-title::after { content: " ▾"; font-size: .8em; }
+.dp-title:hover, .dp-title:focus-visible { background: var(--yellow-3); border-color: var(--ink); outline: none; }
+.dp-title.is-static { cursor: default; }
+.dp-title.is-static::after { content: none; }
+.dp-title.is-static:hover { background: none; border-color: transparent; }
+.dp-nav { width: 38px; height: 38px; flex: none; display: grid; place-items: center; border: 2px solid var(--ink); border-radius: 10px; background: var(--white); color: var(--ink); cursor: pointer; box-shadow: 2px 2px 0 var(--ink); transition: transform var(--t-fast), box-shadow var(--t-fast); }
+.dp-nav:hover:not([disabled]), .dp-nav:focus-visible { background: var(--yellow); outline: none; }
+.dp-nav:active:not([disabled]) { transform: translate(2px, 2px); box-shadow: none; }
+.dp-nav[disabled] { opacity: .3; cursor: not-allowed; box-shadow: none; }
+.dp-grid { display: grid; gap: 3px; }
+.dp-days { grid-template-columns: repeat(7, 1fr); }
+.dp-months, .dp-years { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.dp-dow { text-align: center; font-size: .72rem; font-weight: 800; color: var(--ink-2); padding: 2px 0 4px; }
+.dp-dow:last-of-type { color: #B4232A; }
+.dp-cell { font: inherit; font-weight: 700; font-size: .92rem; color: var(--ink); background: none; border: 2px solid transparent; border-radius: 10px; cursor: pointer; padding: 12px 4px; line-height: 1; }
+.dp-day { aspect-ratio: 1; padding: 0; display: grid; place-items: center; }
+.dp-cell.is-other { color: #a8a8a8; font-weight: 600; }
+.dp-cell.is-today { border-color: var(--ink); border-style: dashed; }
+.dp-cell:hover:not([disabled]), .dp-cell:focus-visible { background: var(--yellow-3); border-color: var(--ink); border-style: solid; outline: none; }
+.dp-cell.is-sel, .dp-cell.is-sel:hover { background: var(--yellow); border: 2px solid var(--ink); font-weight: 800; color: var(--ink); box-shadow: 2px 2px 0 var(--ink); }
+.dp-cell[disabled] { opacity: .28; cursor: not-allowed; }
+.dp-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 8px; border-top: 2px dashed #e2e2e2; min-height: 8px; }
+.dp-foot:not(:has(.dp-link:not([hidden]))) { display: none; }
+.dp-link { background: none; border: 0; font: inherit; font-weight: 800; font-size: .86rem; color: var(--ink); padding: 6px 8px; border-radius: 8px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dp-link[data-dp-today] { margin-left: auto; }
+.dp-link:hover, .dp-link:focus-visible { background: var(--yellow-3); outline: none; }
+@media (prefers-reduced-motion: reduce) { .dp.is-open > .dp-pop { animation: none; } }
+
+/* v2.5 — Kotak centang & tombol bulat bergaya (pengganti bawaan Windows) */
+input[type="checkbox"], input[type="radio"] {
+  appearance: none; -webkit-appearance: none; width: 22px; height: 22px; flex: none; margin: 1px 0 0; padding: 0;
+  border: 2.5px solid var(--ink); border-radius: 7px; background: var(--white); display: inline-grid; place-content: center;
+  cursor: pointer; vertical-align: middle; transition: background var(--t-fast), box-shadow var(--t-fast);
+}
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]::after { content: ""; width: 13px; height: 13px; transform: scale(0); transition: transform .12s ease-out;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23171717' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat; }
+input[type="radio"]::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transform: scale(0); transition: transform .12s ease-out; }
+input[type="checkbox"]:checked, input[type="radio"]:checked { background: var(--yellow); box-shadow: 2px 2px 0 var(--ink); }
+input[type="checkbox"]:checked::after, input[type="radio"]:checked::after { transform: scale(1); }
+input[type="checkbox"]:hover:not(:disabled), input[type="radio"]:hover:not(:disabled) { background-color: var(--yellow-3); }
+input[type="checkbox"]:checked:hover, input[type="radio"]:checked:hover { background-color: var(--yellow); }
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .45; cursor: not-allowed; }
+.field.has-error input[type="checkbox"]:not(:checked), .field.has-error input[type="radio"]:not(:checked) { border-color: var(--red); background: #FFF1F0; }
+.switch input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; border: 0; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { input[type="checkbox"]::after, input[type="radio"]::after { transition: none; } }
