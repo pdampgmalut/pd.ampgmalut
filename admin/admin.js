@@ -653,9 +653,9 @@
     const kotaList = A.WILAYAH.filter(function (k) { return k !== 'Luar Maluku Utara'; });
     c.innerHTML = '<div class="toolbar agt-bar"><div class="agt-seg" data-segwrap></div>' +
       '<div class="search">' + icon('search') + '<input class="input" type="search" placeholder="Cari nama, kode, atau no. anggota" data-q aria-label="Cari nama, kode, atau nomor anggota"></div>' +
-      '<select class="select agt-kota" data-kota aria-label="Filter kabupaten/kota">' + opts(kotaList, '', 'Semua kota') + '</select></div>' +
-      '<div class="agt-sub"><p class="muted-sm">' + icon('lock') + ' NIK, alamat, dan nomor WhatsApp adalah data pribadi — hanya untuk verifikasi dan koordinasi.</p>' +
-      '<button class="btn btn-sm" type="button" data-csv title="Unduh daftar yang sedang tampil sebagai CSV (Excel)">' + icon('download') + ' Unduh CSV</button></div><div data-list></div>';
+      '<select class="select agt-kota" data-kota aria-label="Filter kabupaten/kota">' + opts(kotaList, '', 'Semua kota') + '</select>' +
+      '<button class="btn" type="button" data-csv title="Unduh daftar yang sedang tampil sebagai CSV (Excel)">' + icon('download') + ' Unduh CSV</button></div>' +
+      '<p class="muted-sm agt-note">' + icon('lock') + ' NIK, alamat, dan nomor WhatsApp adalah data pribadi — hanya untuk verifikasi dan koordinasi.</p><div data-list></div>';
     async function load() {
       const r = await call('admin.anggota.list', st), cn = r.data.counts || {};
       const semua = cn.Semua != null ? cn.Semua : (cn.Menunggu || 0) + (cn.Aktif || 0) + (cn.Ditolak || 0) + (cn.Nonaktif || 0);

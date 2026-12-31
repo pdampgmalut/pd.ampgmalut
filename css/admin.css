@@ -219,3 +219,14 @@ body[data-page="admin"] .demo-banner { position: sticky; top: 0; z-index: 80; }
 .agt-bar .fs { margin-left: auto; }
 .agt-bar .fs-btn { width: 100%; }
 .agt-sub .btn { margin-left: auto; }
+/* v2.5.5 — Baris 1: tab status · Baris 2: Pencarian + Kota + Unduh CSV sejajar */
+.agt-bar .agt-seg { flex: 1 1 100%; }
+.agt-bar .search { flex: 1 1 260px; min-width: 200px; }
+.agt-bar .fs { flex: 0 0 200px; margin-left: 0; }
+.agt-bar > .btn { flex: none; min-height: 40px; }
+.agt-note { margin: 6px 0 var(--gap); }
+@media (max-width: 640px) {
+  .agt-bar .search { flex: 1 1 100%; }
+  .agt-bar .fs { flex: 1 1 0; min-width: 0; }
+}
+.agt-bar > .btn { height: 40px; min-height: 40px; padding-block: 0; }
