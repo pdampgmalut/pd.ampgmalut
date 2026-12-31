@@ -338,10 +338,10 @@
       $('[data-segwrap]', c).innerHTML = seg('Moderasi komentar', [{ v: 'Menunggu', l: 'Menunggu', n: S.counts.komentarMenunggu }, { v: 'Terbit', l: 'Terbit' }, { v: 'Ditolak', l: 'Ditolak' }, { v: '', l: 'Semua' }], st.moderasi);
       const r = await call('admin.komentar.list', st);
       const items = r.data.items;
-      $('[data-list]', c).innerHTML = !items.length ? '<div class="card admin-empty">Tidak ada komentar di sini. 🎉</div>' :
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Waktu</th><th>Komentar</th><th>Pada aspirasi</th><th>Status</th><th></th></tr></thead><tbody>' + items.map(function (k) {
+      $('[data-list]', c).innerHTML = !items.length ? '<div class="card admin-empty">Tidak ada komentar di sini.</div>' :
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Waktu</th><th>Komentar</th><th>Pada aspirasi</th><th>Status</th><th class="col-aksi">Aksi</th></tr></thead><tbody>' + items.map(function (k) {
           return '<tr><td class="nowrap">' + esc(A.fmtDate(k.tanggal, true)) + '</td><td><b>' + esc(k.nama) + '</b><div>' + esc(k.isi) + '</div></td><td><div class="clip muted-sm">' + esc(k.aspirasiIsi) + '</div></td><td>' + modBadge(k.moderasi) + '</td>' +
-            '<td><div class="acts">' + (k.moderasi !== 'Terbit' ? '<button class="btn btn-sm btn-primary" data-k="' + esc(k.id) + '" data-km="Terbit" title="Terbitkan">' + icon('check') + '</button>' : '') +
+            '<td class="col-aksi"><div class="acts">' + (k.moderasi !== 'Terbit' ? '<button class="btn btn-sm btn-primary" data-k="' + esc(k.id) + '" data-km="Terbit" title="Terbitkan">' + icon('check') + '</button>' : '') +
             (k.moderasi !== 'Ditolak' ? '<button class="btn btn-sm" data-k="' + esc(k.id) + '" data-km="Ditolak" title="Tolak">' + icon('x') + '</button>' : '') +
             '<button class="btn btn-sm btn-ghost" data-k="' + esc(k.id) + '" data-km="hapus" title="Hapus">' + icon('trash') + '</button></div></td></tr>';
         }).join('') + '</tbody></table></div>' + pager(r.data);
@@ -413,8 +413,8 @@
         const r = await call('admin.' + cfg.type + '.list');
         const items = r.data.slice().sort(cfg.sort || function () { return 0; });
         c.innerHTML = '<div class="card-head"><p class="muted">' + esc(cfg.hint) + '</p><button class="btn btn-primary" type="button" data-add>' + icon('plus') + ' Tambah ' + esc(cfg.noun) + '</button></div>' +
-          (items.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cfg.cols.map(function (k) { return '<th>' + esc(k.l) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
-            items.map(function (it) { return '<tr>' + cfg.cols.map(function (k) { return '<td>' + k.r(it) + '</td>'; }).join('') + '<td><div class="acts">' + (cfg.extraAct ? cfg.extraAct(it) : '') + '<button class="btn btn-sm" data-edit="' + esc(it.id) + '" aria-label="Ubah">' + icon('edit') + '</button><button class="btn btn-sm btn-ghost" data-del="' + esc(it.id) + '" aria-label="Hapus">' + icon('trash') + '</button></div></td></tr>'; }).join('') +
+          (items.length ? '<div class="tbl-wrap"><table class="tbl"><thead><tr>' + cfg.cols.map(function (k) { return '<th>' + esc(k.l) + '</th>'; }).join('') + '<th class="col-aksi">Aksi</th></tr></thead><tbody>' +
+            items.map(function (it) { return '<tr>' + cfg.cols.map(function (k) { return '<td>' + k.r(it) + '</td>'; }).join('') + '<td class="col-aksi"><div class="acts">' + (cfg.extraAct ? cfg.extraAct(it) : '') + '<button class="btn btn-sm" data-edit="' + esc(it.id) + '" aria-label="Ubah">' + icon('edit') + '</button><button class="btn btn-sm btn-ghost" data-del="' + esc(it.id) + '" aria-label="Hapus">' + icon('trash') + '</button></div></td></tr>'; }).join('') +
             '</tbody></table></div>' : '<div class="card admin-empty">Belum ada data.</div>');
         $('[data-add]', c).onclick = function () { edit(null); };
         $$('[data-edit]', c).forEach(function (b) { b.onclick = function () { edit(items.find(function (x) { return x.id === b.dataset.edit; })); }; });
@@ -465,8 +465,8 @@
       { l: 'Program', r: function (p) { return '<b>' + esc(p.judul) + '</b><div class="muted-sm">' + esc(p.pelaksanaan || '') + (p.lokasi ? ' · ' + esc(p.lokasi) : '') + '</div>'; } },
       { l: 'Kategori', r: function (p) { const k = A.PKAT[p.kategori] || {}; return '<span class="tag" style="background:' + (k.warna || '#fff') + '">' + esc(p.kategori) + '</span>'; } },
       { l: 'Status', r: function (p) { return A.badge('program', p.status); } },
-      { l: 'Unggulan', r: function (p) { return p.unggulan ? '★' : '—'; } },
-      { l: 'Tampil', r: function (p) { return p.aktif ? '✅' : '—'; } }
+      { l: 'Unggulan', r: function (p) { return p.unggulan ? '<span class="yn yn-ya">Ya</span>' : '<span class="yn">Tidak</span>'; } },
+      { l: 'Tampil', r: function (p) { return p.aktif ? '<span class="yn yn-ya">Ya</span>' : '<span class="yn">Tidak</span>'; } }
     ],
     form: function (p) {
       return f('Nama program *', inp('judul', p.judul, 'maxlength="100" required'), true) +
@@ -533,7 +533,7 @@
       { l: 'Kegiatan', r: function (k) { return '<b>' + esc(k.judul) + '</b><div class="muted-sm">' + esc([k.lokasi, k.kota].filter(Boolean).join(', ')) + '</div>'; } },
       { l: 'Kategori', r: function (k) { return '<span class="tag">' + esc(k.kategori) + '</span>'; } },
       { l: 'Status', r: function (k) { return A.badge('kegiatan', k.status); } },
-      { l: 'Tampil', r: function (k) { return k.aktif ? '✅' : '—'; } }
+      { l: 'Tampil', r: function (k) { return k.aktif ? '<span class="yn yn-ya">Ya</span>' : '<span class="yn">Tidak</span>'; } }
     ],
     form: function (k) {
       return f('Judul kegiatan *', inp('judul', k.judul, 'maxlength="120" required'), true) +
@@ -610,7 +610,7 @@
       { l: 'No. KTA', r: function (r) { return r.noKta ? '<b class="nowrap">' + esc(r.noKta) + '</b>' : '<span class="muted-sm">' + (r.aktif ? 'belum' : '—') + '</span>'; } },
       { l: 'Kelompok', r: function (r) { return '<span class="tag">' + esc(r.kelompok) + '</span>' + (r.bidang ? '<div class="muted-sm">' + esc(r.bidang) + '</div>' : ''); } },
       { l: 'Urut', r: function (r) { return esc(r.urut); } },
-      { l: 'Tampil', r: function (r) { return r.aktif ? '✅' : '—'; } }
+      { l: 'Tampil', r: function (r) { return r.aktif ? '<span class="yn yn-ya">Ya</span>' : '<span class="yn">Tidak</span>'; } }
     ],
     form: function (r) {
       return f('Nama pengurus *', inp('nama', r.nama, 'maxlength="80" required'), true) +
@@ -638,7 +638,7 @@
       { l: 'Nama', r: function (k) { return '<b>' + esc(k.nama) + '</b>'; } },
       { l: 'Warna kartu', r: function (k) { return '<span class="tag" style="background:' + (A.WARNA[k.warna] || '#fff') + '">' + esc(k.warna) + '</span>'; } },
       { l: 'Urut', r: function (k) { return esc(k.urut); } },
-      { l: 'Aktif', r: function (k) { return k.aktif ? '✅' : '—'; } }
+      { l: 'Aktif', r: function (k) { return k.aktif ? '<span class="yn yn-ya">Ya</span>' : '<span class="yn">Tidak</span>'; } }
     ],
     form: function (k) {
       return f('Nama *', inp('nama', k.nama, 'maxlength="40" required'), true) +
@@ -656,11 +656,11 @@
       const r = await call('admin.anggota.list', st), cn = r.data.counts || {};
       $('[data-segwrap]', c).innerHTML = seg('Status anggota', [{ v: 'Menunggu', l: 'Menunggu', n: cn.Menunggu }, { v: 'Aktif', l: 'Aktif', n: cn.Aktif }, { v: 'Ditolak', l: 'Ditolak' }, { v: 'Nonaktif', l: 'Nonaktif' }, { v: '', l: 'Semua' }], st.status);
       $('[data-list]', c).innerHTML = !r.data.items.length ? '<div class="card admin-empty">Tidak ada data di sini.</div>' :
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Daftar</th><th>Nama</th><th>Wilayah</th><th>Usia</th><th>Kode / No. Anggota</th><th>Status</th><th class="nowrap">Aksi</th></tr></thead><tbody>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Daftar</th><th>Nama</th><th>Wilayah</th><th>Usia</th><th>Kode / No. Anggota</th><th>Status</th><th class="col-aksi">Aksi</th></tr></thead><tbody>' +
         r.data.items.map(function (a) {
           return '<tr class="is-click" data-agt="' + esc(a.id) + '" tabindex="0"><td class="nowrap">' + esc(A.fmtDate(a.tanggal)) + '</td><td><b>' + esc(a.nama) + '</b>' + (a.adaFoto ? '' : ' <span class="tag" title="Pas foto belum diunggah" style="font-size:.66rem;padding:1px 6px">tanpa foto</span>') + '<div class="muted-sm">' + esc(a.jenisKelamin) + ' · NIK ' + esc(a.nik) + '</div></td><td>' + esc(a.kota) + '</td><td>' + esc(a.umur) + ' th</td>' +
             '<td class="nowrap"><b>' + esc(a.kode) + '</b>' + (a.noAnggota ? '<div class="muted-sm">' + esc(a.noAnggota) + '</div>' : '') + '</td><td>' + A.badge('anggota', a.status) + '</td>' +
-            '<td><div class="acts"><button class="btn btn-sm" type="button" data-agt-edit="' + esc(a.id) + '" aria-label="Ubah data ' + esc(a.nama) + '" title="Ubah data">' + icon('edit') + '</button>' +
+            '<td class="col-aksi"><div class="acts"><button class="btn btn-sm" type="button" data-agt-edit="' + esc(a.id) + '" aria-label="Ubah data ' + esc(a.nama) + '" title="Ubah data">' + icon('edit') + '</button>' +
             '<button class="btn btn-sm btn-ghost" type="button" data-agt-del="' + esc(a.id) + '" data-nama="' + esc(a.nama) + '" aria-label="Hapus ' + esc(a.nama) + '" title="Hapus">' + icon('trash') + '</button></div></td></tr>';
         }).join('') + '</tbody></table></div>' + pager(r.data);
     }
@@ -888,11 +888,11 @@
     async function load() {
       const r = await call('admin.pengguna.list');
       c.innerHTML = '<div class="card-head"><p class="muted"><b>Admin</b>: semua menu. <b>Petugas</b>: moderasi & status aspirasi, komentar, laporan.</p><button class="btn btn-primary" type="button" data-add>' + icon('plus') + ' Tambah pengguna</button></div>' +
-        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th>Login terakhir</th><th></th></tr></thead><tbody>' +
+        '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Pengguna</th><th>Peran</th><th>Status</th><th>Login terakhir</th><th class="col-aksi">Aksi</th></tr></thead><tbody>' +
         r.data.map(function (u) {
           return '<tr><td><b>' + esc(u.nama) + '</b><div class="muted-sm">@' + esc(u.username) + '</div></td><td><span class="tag" style="background:' + (u.role === 'admin' ? 'var(--yellow)' : 'var(--blue)') + '">' + esc(u.role) + '</span></td>' +
             '<td>' + (u.aktif ? 'Aktif' : 'Nonaktif') + (u.wajibGanti ? ' <span class="muted-sm">(belum ganti sandi)</span>' : '') + '</td><td class="nowrap">' + esc(u.loginTerakhir ? A.fmtDate(u.loginTerakhir, true) : '—') + '</td>' +
-            '<td><div class="acts"><button class="btn btn-sm" data-u="' + esc(u.username) + '" aria-label="Ubah">' + icon('edit') + '</button>' + (u.username !== S.me.username ? '<button class="btn btn-sm btn-ghost" data-ud="' + esc(u.username) + '" aria-label="Hapus">' + icon('trash') + '</button>' : '') + '</div></td></tr>';
+            '<td class="col-aksi"><div class="acts"><button class="btn btn-sm" data-u="' + esc(u.username) + '" aria-label="Ubah">' + icon('edit') + '</button>' + (u.username !== S.me.username ? '<button class="btn btn-sm btn-ghost" data-ud="' + esc(u.username) + '" aria-label="Hapus">' + icon('trash') + '</button>' : '') + '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
       $('[data-add]', c).onclick = function () { form(null); };
       $$('[data-u]', c).forEach(function (b) { b.onclick = function () { form(r.data.find(function (u) { return u.username === b.dataset.u; })); }; });
