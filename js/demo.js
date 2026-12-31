@@ -437,7 +437,9 @@
           }
           case 'admin.struktur.hapus': db.struktur = db.struktur.filter(function (x) { return x.id !== d.id; }); try { kSusun(false); } catch (e) {} save(); return ok({}, 'Pengurus dihapus.');
           case 'admin.anggota.list': {
-            let r = db.anggota.slice().reverse(); const counts = { Menunggu: 0, Aktif: 0, Ditolak: 0, Nonaktif: 0 }; r.forEach(function (a) { counts[a.status]++; });
+            let r = db.anggota.slice().reverse();
+            if (d.kota) r = r.filter(function (a) { return a.kota === d.kota; });
+            const counts = { Menunggu: 0, Aktif: 0, Ditolak: 0, Nonaktif: 0 }; r.forEach(function (a) { counts[a.status]++; }); counts.Semua = r.length;
             if (d.status) r = r.filter(function (a) { return a.status === d.status; });
             if (d.q) { const q = String(d.q).toLowerCase(); r = r.filter(function (a) { return (a.nama + a.kode + a.noAnggota + a.kota).toLowerCase().indexOf(q) > -1; }); }
             const res = page(r, d, d.semua ? 5000 : 30); res.items = res.items.map(function (a) { return agView(a, !!d.semua); }); res.counts = counts; return ok(res);

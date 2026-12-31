@@ -138,7 +138,7 @@
   /* ---------- Helper UI ---------- */
   function seg(name, options, value) {
     return '<div class="seg" role="group" aria-label="' + esc(name) + '">' + options.map(function (o) {
-      return '<button type="button" data-seg="' + esc(o.v) + '" aria-pressed="' + (o.v === value) + '">' + esc(o.l) + (o.n != null ? ' <span class="count">' + fmt(o.n) + '</span>' : '') + '</button>';
+      return '<button type="button" data-seg="' + esc(o.v) + '" aria-pressed="' + (o.v === value) + '">' + esc(o.l) + (o.n != null ? ' <span class="count' + (Number(o.n) ? '' : ' is-zero') + '">' + fmt(o.n) + '</span>' : '') + '</button>';
     }).join('') + '</div>';
   }
   function opts(list, value, placeholder) {
@@ -649,13 +649,19 @@
 
   /* ---------- Pendaftaran anggota ---------- */
   VIEWS.anggota = async function (c) {
-    const st = { status: 'Menunggu', q: '', page: 1 };
-    c.innerHTML = '<div class="toolbar" data-segwrap></div><div class="toolbar"><div class="search">' + icon('search') + '<input class="input" type="search" placeholder="Cari nama, kode, nomor anggota, kota…" data-q aria-label="Cari anggota"></div><button class="btn" type="button" data-csv>' + icon('download') + ' Unduh CSV</button></div>' +
-      '<p class="muted-sm">' + icon('lock') + ' NIK, alamat, dan nomor WhatsApp adalah data pribadi — hanya untuk verifikasi dan koordinasi.</p><div data-list></div>';
+    const st = { status: 'Menunggu', q: '', kota: '', page: 1 };
+    const kotaList = A.WILAYAH.filter(function (k) { return k !== 'Luar Maluku Utara'; });
+    c.innerHTML = '<div class="toolbar agt-bar"><div class="agt-seg" data-segwrap></div>' +
+      '<div class="search">' + icon('search') + '<input class="input" type="search" placeholder="Cari nama, kode, atau no. anggota" data-q aria-label="Cari nama, kode, atau nomor anggota"></div>' +
+      '<select class="select agt-kota" data-kota aria-label="Filter kabupaten/kota">' + opts(kotaList, '', 'Semua kota') + '</select></div>' +
+      '<div class="agt-sub"><p class="muted-sm">' + icon('lock') + ' NIK, alamat, dan nomor WhatsApp adalah data pribadi — hanya untuk verifikasi dan koordinasi.</p>' +
+      '<button class="btn btn-sm" type="button" data-csv title="Unduh daftar yang sedang tampil sebagai CSV (Excel)">' + icon('download') + ' Unduh CSV</button></div><div data-list></div>';
     async function load() {
       const r = await call('admin.anggota.list', st), cn = r.data.counts || {};
-      $('[data-segwrap]', c).innerHTML = seg('Status anggota', [{ v: 'Menunggu', l: 'Menunggu', n: cn.Menunggu }, { v: 'Aktif', l: 'Aktif', n: cn.Aktif }, { v: 'Ditolak', l: 'Ditolak' }, { v: 'Nonaktif', l: 'Nonaktif' }, { v: '', l: 'Semua' }], st.status);
-      $('[data-list]', c).innerHTML = !r.data.items.length ? '<div class="card admin-empty">Tidak ada data di sini.</div>' :
+      const semua = cn.Semua != null ? cn.Semua : (cn.Menunggu || 0) + (cn.Aktif || 0) + (cn.Ditolak || 0) + (cn.Nonaktif || 0);
+      $('[data-segwrap]', c).innerHTML = seg('Status anggota', [{ v: 'Menunggu', l: 'Menunggu', n: cn.Menunggu || 0 }, { v: 'Aktif', l: 'Aktif', n: cn.Aktif || 0 }, { v: 'Ditolak', l: 'Ditolak', n: cn.Ditolak || 0 }, { v: 'Nonaktif', l: 'Nonaktif', n: cn.Nonaktif || 0 }, { v: '', l: 'Semua', n: semua }], st.status);
+      const segEl = $('[data-segwrap] .seg', c), segOn = $('[aria-pressed="true"]', segEl); if (segOn && segEl.scrollWidth > segEl.clientWidth) segEl.scrollLeft = Math.max(0, segOn.offsetLeft - 24);   // di HP: tab aktif tetap terlihat
+      $('[data-list]', c).innerHTML = !r.data.items.length ? '<div class="card admin-empty">' + (st.q || st.kota ? 'Tidak ada data yang cocok dengan pencarian/filter.' : 'Tidak ada data di sini.') + '</div>' :
         '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Daftar</th><th>Nama</th><th>Wilayah</th><th>Usia</th><th>Kode / No. Anggota</th><th>Status</th><th class="col-aksi">Aksi</th></tr></thead><tbody>' +
         r.data.items.map(function (a) {
           return '<tr class="is-click" data-agt="' + esc(a.id) + '" tabindex="0"><td class="nowrap">' + esc(A.fmtDate(a.tanggal)) + '</td><td><b>' + esc(a.nama) + '</b>' + (a.adaFoto ? '' : ' <span class="tag" title="Pas foto belum diunggah" style="font-size:.66rem;padding:1px 6px">tanpa foto</span>') + '<div class="muted-sm">' + esc(a.jenisKelamin) + ' · NIK ' + esc(a.nik) + '</div></td><td>' + esc(a.kota) + '</td><td>' + esc(a.umur) + ' th</td>' +
@@ -674,9 +680,10 @@
     });
     c.addEventListener('keydown', function (e) { const tr = e.target.closest('[data-agt]'); if (tr && e.key === 'Enter' && !e.target.closest('button')) openAgt(tr.dataset.agt, function () { refreshCounts(); load(); }); });
     $('[data-q]', c).addEventListener('input', A.debounce(function (e) { st.q = e.target.value.trim(); st.page = 1; load(); }, 300));
+    $('[data-kota]', c).addEventListener('change', function (e) { st.kota = e.target.value; st.page = 1; load(); });
     $('[data-csv]', c).addEventListener('click', async function () {
-      const r = await call('admin.anggota.list', { status: st.status, semua: true, size: 5000 });
-      download('anggota-ampg-' + (st.status || 'semua').toLowerCase() + '.csv', csv(r.data.items, [{ l: 'Kode', k: 'kode' }, { l: 'No. Anggota', k: 'noAnggota' }, { l: 'Status', k: 'status' }, { l: 'Nama', k: 'nama' }, { l: 'NIK', k: function (a) { return "'" + a.nik; } }, { l: 'Tempat Lahir', k: 'tempatLahir' }, { l: 'Tanggal Lahir', k: 'tanggalLahir' }, { l: 'Jenis Kelamin', k: 'jenisKelamin' }, { l: 'Alamat', k: 'alamat' }, { l: 'Domisili', k: 'domisili' }, { l: 'Kab/Kota', k: 'kota' }, { l: 'WhatsApp', k: 'hp' }, { l: 'Email', k: 'email' }, { l: 'Tanggal Daftar', k: function (a) { return A.fmtDate(a.tanggal); } }]));
+      const r = await call('admin.anggota.list', { status: st.status, kota: st.kota, q: st.q, semua: true, size: 5000 });
+      download('anggota-ampg-' + (st.status || 'semua').toLowerCase() + (st.kota ? '-' + st.kota.toLowerCase().replace(/[^a-z0-9]+/g, '-') : '') + '.csv', csv(r.data.items, [{ l: 'Kode', k: 'kode' }, { l: 'No. Anggota', k: 'noAnggota' }, { l: 'Status', k: 'status' }, { l: 'Nama', k: 'nama' }, { l: 'NIK', k: function (a) { return "'" + a.nik; } }, { l: 'Tempat Lahir', k: 'tempatLahir' }, { l: 'Tanggal Lahir', k: 'tanggalLahir' }, { l: 'Jenis Kelamin', k: 'jenisKelamin' }, { l: 'Alamat', k: 'alamat' }, { l: 'Domisili', k: 'domisili' }, { l: 'Kab/Kota', k: 'kota' }, { l: 'WhatsApp', k: 'hp' }, { l: 'Email', k: 'email' }, { l: 'Tanggal Daftar', k: function (a) { return A.fmtDate(a.tanggal); } }]));
     });
     await load();
   };
